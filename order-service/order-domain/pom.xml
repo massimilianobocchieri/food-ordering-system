@@ -15,7 +15,7 @@
 
     <modules>
         <module>order-domain-core</module>
-        <module>order-application-services</module>
+        <module>order-application-service</module>
     </modules>
 
 </project>
