@@ -40,7 +40,7 @@
             </dependency>
             <dependency>
                 <groupId>com.food.ordering.system</groupId>
-                <artifactId>order-application-</artifactId>
+                <artifactId>order-application</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -55,8 +55,6 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-
-    <dependencies></dependencies>
 
     <build>
         <plugins>
