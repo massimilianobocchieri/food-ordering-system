@@ -9,9 +9,6 @@ public abstract class BaseId<T> {
         this.value = value;
     }
 
-    protected BaseId() {
-    }
-
     public T getValue() {
         return value;
     }
