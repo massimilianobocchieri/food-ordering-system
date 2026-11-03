@@ -7,6 +7,7 @@ import com.food.ordering.system.order.service.domain.valueobject.OrderItemId;
 import com.food.ordering.system.order.service.domain.valueobject.StreetAddress;
 import com.food.ordering.system.order.service.domain.valueobject.TrackingId;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,10 +22,55 @@ public class Order extends AggregateRoot<OrderId> {
     private OrderStatus orderStatus;
     private List<String> failureMessages;
 
+    public void initializeOrder() {
+        setId(new OrderId(UUID.randomUUID()));
+        trackingId = new TrackingId(UUID.randomUUID());
+        orderStatus = OrderStatus.PENDING;
+        initializeOrderItems();
+    }
+
     public void validateOrder() {
         validateInitialOrder();
         validateTotalPrice();
         validateItemsPrice();
+    }
+
+    public void pay() {
+        if (orderStatus != OrderStatus.PENDING)
+            throw new OrderDomainException("Order status is not in correct state for pay operation!");
+        orderStatus = OrderStatus.PAID;
+    }
+
+    public void approve() {
+        if (orderStatus != OrderStatus.PAID)
+            throw new OrderDomainException("Order status is not in correct state for approve operation!");
+        orderStatus = OrderStatus.APPROVED;
+    }
+
+    public void intCancel(List<String> failureMessages) {
+        if (orderStatus != OrderStatus.APPROVED)
+            throw new OrderDomainException("Order status is not in correct state for intCancel operation!");
+        orderStatus = OrderStatus.CANCELLING;
+        updateFailureMessages(failureMessages);
+    }
+
+    private void updateFailureMessages(List<String> failureMessages) {
+        if (this.failureMessages == null)
+            this.failureMessages = failureMessages;
+        else if (this.failureMessages != null && failureMessages != null)
+            this.failureMessages.addAll(failureMessages.stream().filter(message -> !message.isEmpty()).toList());
+    }
+
+    public void cancel(List<String> failureMessages) {
+        if (!(orderStatus == OrderStatus.PENDING && orderStatus == OrderStatus.CANCELLING))
+            throw new OrderDomainException("Order status is not in correct state for cancel operation!");
+        orderStatus = OrderStatus.CANCELLED;
+        updateFailureMessages(failureMessages);
+    }
+
+    private void initializeOrderItems() {
+        long itemId = 1;
+        for (OrderItem orderItem : items) orderItem.initializeOrderItem(getId(), new OrderItemId(itemId++));
     }
 
     private void validateInitialOrder() {
@@ -54,17 +100,6 @@ public class Order extends AggregateRoot<OrderId> {
                     orderItem.getPrice().getAmount(), orderItem.getProduct().getId().getValue()));
     }
 
-    public void initializeOrder() {
-        setId(new OrderId(UUID.randomUUID()));
-        trackingId = new TrackingId(UUID.randomUUID());
-        orderStatus = OrderStatus.PENDING;
-        initializeOrderItems();
-    }
-
-    private void initializeOrderItems() {
-        long itemId = 1;
-        for (OrderItem orderItem : items) orderItem.initializeOrderItem(getId(), new OrderItemId(itemId++));
-    }
 
     private Order(Builder builder) {
         super.setId(builder.orderId);
