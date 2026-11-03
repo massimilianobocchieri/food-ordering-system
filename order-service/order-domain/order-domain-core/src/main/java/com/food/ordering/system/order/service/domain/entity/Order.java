@@ -2,10 +2,13 @@ package com.food.ordering.system.order.service.domain.entity;
 
 import com.food.ordering.system.domain.entity.AggregateRoot;
 import com.food.ordering.system.domain.valueobject.*;
+import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
+import com.food.ordering.system.order.service.domain.valueobject.OrderItemId;
 import com.food.ordering.system.order.service.domain.valueobject.StreetAddress;
 import com.food.ordering.system.order.service.domain.valueobject.TrackingId;
 
 import java.util.List;
+import java.util.UUID;
 
 public class Order extends AggregateRoot<OrderId> {
     private final CustomerId customerId;
@@ -17,6 +20,51 @@ public class Order extends AggregateRoot<OrderId> {
     private TrackingId trackingId;
     private OrderStatus orderStatus;
     private List<String> failureMessages;
+
+    public void validateOrder() {
+        validateInitialOrder();
+        validateTotalPrice();
+        validateItemsPrice();
+    }
+
+    private void validateInitialOrder() {
+        if (orderStatus != null || getId() != null)
+            throw new OrderDomainException("Order is not in correct state for initialization!");
+    }
+
+    private void validateTotalPrice() {
+        if (price == null || !price.isGreaterThanZero())
+            throw new OrderDomainException("Total price must be greater than zero!");
+    }
+
+    private void validateItemsPrice() {
+        Money orderItemsTotal = items.stream().map(orderItem -> {
+            validateOrderItemPrice(orderItem);
+            return orderItem.getSubTotal();
+        }).reduce(Money.ZERO, Money::add);
+
+        if (!price.equals(orderItemsTotal))
+            throw new OrderDomainException(String.format("Total price: %.2f is not equal to Order items total: %.2f!",
+                    price, orderItemsTotal));
+    }
+
+    private void validateOrderItemPrice(OrderItem orderItem) {
+        if (!orderItem.isPriceValid())
+            throw new OrderDomainException(String.format("Order item price: .2f is not valid for product: %.2f!",
+                    orderItem.getPrice().getAmount(), orderItem.getProduct().getId().getValue()));
+    }
+
+    public void initializeOrder() {
+        setId(new OrderId(UUID.randomUUID()));
+        trackingId = new TrackingId(UUID.randomUUID());
+        orderStatus = OrderStatus.PENDING;
+        initializeOrderItems();
+    }
+
+    private void initializeOrderItems() {
+        long itemId = 1;
+        for (OrderItem orderItem : items) orderItem.initializeOrderItem(getId(), new OrderItemId(itemId++));
+    }
 
     private Order(Builder builder) {
         super.setId(builder.orderId);
