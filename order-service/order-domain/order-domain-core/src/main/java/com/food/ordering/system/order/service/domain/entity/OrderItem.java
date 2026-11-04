@@ -24,6 +24,7 @@ public class OrderItem extends BaseEntity<OrderItemId> {
                 price.equals(product.getPrice()) &&
                 price.multiply(new BigDecimal(quantity)).equals(subTotal);
     }
+
     private OrderItem(Builder builder) {
         super.setId(builder.orderItemId);
         product = builder.product;
