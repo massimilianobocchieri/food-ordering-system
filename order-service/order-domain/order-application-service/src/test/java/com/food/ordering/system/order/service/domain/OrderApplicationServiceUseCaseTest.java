@@ -2,18 +2,21 @@ package com.food.ordering.system.order.service.domain;
 
 import com.food.ordering.system.domain.valueobject.*;
 import com.food.ordering.system.order.service.domain.dto.create.CreateOrderCommand;
+import com.food.ordering.system.order.service.domain.dto.create.CreateOrderResponse;
 import com.food.ordering.system.order.service.domain.dto.create.OrderAddress;
 import com.food.ordering.system.order.service.domain.dto.create.OrderItem;
 import com.food.ordering.system.order.service.domain.entity.Customer;
 import com.food.ordering.system.order.service.domain.entity.Order;
 import com.food.ordering.system.order.service.domain.entity.Product;
 import com.food.ordering.system.order.service.domain.entity.Restaurant;
+import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
 import com.food.ordering.system.order.service.domain.mapper.OrderDataMapper;
 import com.food.ordering.system.order.service.domain.ports.input.service.OrderApplicationService;
 import com.food.ordering.system.order.service.domain.ports.output.repository.CustomerRepository;
 import com.food.ordering.system.order.service.domain.ports.output.repository.OrderRepository;
 import com.food.ordering.system.order.service.domain.ports.output.repository.RestaurantRepository;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -46,8 +50,9 @@ class OrderApplicationServiceUseCaseTest {
     private CreateOrderCommand createOrderCommandWrongProductPrice;
     private final UUID CUSTOMER_ID = UUID.fromString("d215b5f8-0249-4dc5-89a3-51fd148cfb41");
     private final UUID RESTAURANT_ID = UUID.fromString("d215b5f8-0249-4dc5-89a3-51fd148cfb45");
-    private final UUID PRODUCT_ID = UUID.fromString("d215b5f8-0249-4dc5-89a3-51fd148cfb48");
     private final UUID ORDER_ID = UUID.fromString("15a497c1-0f4b-4eff-b9f4-c402c8c07afb");
+    private final UUID PRODUCT_ID_1 = UUID.fromString("d215b5f8-0249-4dc5-89a3-51fd148cfb48");
+    private final UUID PRODUCT_ID_2 = UUID.fromString("d215b5f8-0249-4dc5-89a3-51fd148cfb49");
     private final BigDecimal PRICE = new BigDecimal("200.00");
 
     @BeforeAll
@@ -61,14 +66,15 @@ class OrderApplicationServiceUseCaseTest {
                         .city("Paris")
                         .build())
                 .price(PRICE)
-                .items(List.of(OrderItem.builder()
-                                .productId(PRODUCT_ID)
+                .items(List.of(
+                        OrderItem.builder()
+                                .productId(PRODUCT_ID_1)
                                 .quantity(1)
                                 .price(new BigDecimal("50.00"))
                                 .subTotal(new BigDecimal("50.00"))
                                 .build(),
                         OrderItem.builder()
-                                .productId(PRODUCT_ID)
+                                .productId(PRODUCT_ID_2)
                                 .quantity(3)
                                 .price(new BigDecimal("50.00"))
                                 .subTotal(new BigDecimal("150.00"))
@@ -84,14 +90,15 @@ class OrderApplicationServiceUseCaseTest {
                         .city("Paris")
                         .build())
                 .price(new BigDecimal("250.00"))
-                .items(List.of(OrderItem.builder()
-                                .productId(PRODUCT_ID)
+                .items(List.of(
+                        OrderItem.builder()
+                                .productId(PRODUCT_ID_1)
                                 .quantity(1)
                                 .price(new BigDecimal("50.00"))
                                 .subTotal(new BigDecimal("50.00"))
                                 .build(),
                         OrderItem.builder()
-                                .productId(PRODUCT_ID)
+                                .productId(PRODUCT_ID_2)
                                 .quantity(3)
                                 .price(new BigDecimal("50.00"))
                                 .subTotal(new BigDecimal("150.00"))
@@ -108,13 +115,13 @@ class OrderApplicationServiceUseCaseTest {
                         .build())
                 .price(new BigDecimal("210.00"))
                 .items(List.of(OrderItem.builder()
-                                .productId(PRODUCT_ID)
+                                .productId(PRODUCT_ID_1)
                                 .quantity(1)
                                 .price(new BigDecimal("60.00"))
                                 .subTotal(new BigDecimal("50.00"))
                                 .build(),
                         OrderItem.builder()
-                                .productId(PRODUCT_ID)
+                                .productId(PRODUCT_ID_2)
                                 .quantity(3)
                                 .price(new BigDecimal("50.00"))
                                 .subTotal(new BigDecimal("150.00"))
@@ -127,9 +134,9 @@ class OrderApplicationServiceUseCaseTest {
         Restaurant restaurantResponse = Restaurant.builder()
                 .restaurantId(new RestaurantId(createOrderCommand.getRestaurantId()))
                 .products(List.of(
-                        new Product(new ProductId(PRODUCT_ID), "product-1",
+                        new Product(new ProductId(PRODUCT_ID_1), "product-1",
                                 new Money(new BigDecimal("50.00"))),
-                        new Product(new ProductId(PRODUCT_ID), "product-2",
+                        new Product(new ProductId(PRODUCT_ID_2), "product-2",
                                 new Money(new BigDecimal("50.00")))))
                 .active(true)
                 .build();
@@ -144,7 +151,49 @@ class OrderApplicationServiceUseCaseTest {
         when(orderRepository.save(any(Order.class))).thenReturn(order);
 
 
+    }
 
+    @Test
+    void testCreateOrder() {
+        CreateOrderResponse createOrderResponse = orderApplicationService.createOrder(createOrderCommand);
+
+        assertEquals(OrderStatus.PENDING, createOrderResponse.getOrderStatus());
+        assertEquals("Order created successfully", createOrderResponse.getMessage());
+        assertNotNull(createOrderResponse.getOrderTrackingId());
+    }
+
+    @Test
+    void testCreateOrderWithWrongTotalPrice() {
+        OrderDomainException orderDomainException = assertThrows(OrderDomainException.class,
+                () -> orderApplicationService.createOrder(createOrderCommandWrongPrice));
+        assertEquals("Total price: 250.00 is not equal to Order items total: 200.00!", orderDomainException.getMessage());
+    }
+
+    @Test
+    void testCreateOrderWithWrongProductPrice() {
+        OrderDomainException orderDomainException = assertThrows(OrderDomainException.class,
+                () -> orderApplicationService.createOrder(createOrderCommandWrongProductPrice));
+        assertEquals("Order item price: 60.00 is not valid for product: d215b5f8-0249-4dc5-89a3-51fd148cfb48", orderDomainException.getMessage());
+    }
+
+    @Test
+    void testCreateOrderWithPassiveRestaurant() {
+        Restaurant restaurantResponse = Restaurant.builder()
+                .restaurantId(new RestaurantId(createOrderCommand.getRestaurantId()))
+                .products(List.of(
+                        new Product(new ProductId(PRODUCT_ID_1), "product-1",
+                                new Money(new BigDecimal("50.00"))),
+                        new Product(new ProductId(PRODUCT_ID_2), "product-2",
+                                new Money(new BigDecimal("50.00")))))
+                .active(false)
+                .build();
+        when(restaurantRepository.findRestaurantInformation(
+                orderDataMapper.createOrderCommandToRestaurant(createOrderCommand)))
+                .thenReturn(Optional.of(restaurantResponse));
+
+        OrderDomainException orderDomainException = assertThrows(OrderDomainException.class,
+                () -> orderApplicationService.createOrder(createOrderCommand));
+        assertEquals("Restaurant with id: d215b5f8-0249-4dc5-89a3-51fd148cfb45 is currently not active", orderDomainException.getMessage());
     }
 
 }
