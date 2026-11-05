@@ -31,7 +31,7 @@ public class Money {
     }
 
     public Money multiply(BigDecimal multiplier) {
-        return new Money(setScale(amount.add(multiplier)));
+        return new Money(setScale(amount.multiply(multiplier)));
     }
 
     public BigDecimal getAmount() {
