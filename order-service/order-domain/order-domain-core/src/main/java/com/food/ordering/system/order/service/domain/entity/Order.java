@@ -90,7 +90,7 @@ public class Order extends AggregateRoot<OrderId> {
 
         if (!price.equals(orderItemsTotal))
             throw new OrderDomainException(String.format("Total price: %.2f is not equal to Order items total: %.2f!",
-                    price, orderItemsTotal));
+                    price.getAmount(), orderItemsTotal.getAmount()));
     }
 
     private void validateOrderItemPrice(OrderItem orderItem) {
