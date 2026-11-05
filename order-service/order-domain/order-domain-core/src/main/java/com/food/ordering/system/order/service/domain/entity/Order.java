@@ -95,7 +95,7 @@ public class Order extends AggregateRoot<OrderId> {
 
     private void validateOrderItemPrice(OrderItem orderItem) {
         if (!orderItem.isPriceValid())
-            throw new OrderDomainException(String.format("Order item price: .2f is not valid for product: %.2f!",
+            throw new OrderDomainException(String.format("Order item price: %.2f is not valid for product: %s",
                     orderItem.getPrice().getAmount(), orderItem.getProduct().getId().getValue()));
     }
 
