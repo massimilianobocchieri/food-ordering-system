@@ -63,7 +63,7 @@
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-core</artifactId>
-                <version>${mockito-core.version}.</version>
+                <version>${mockito-core.version}</version>
             </dependency>
 
         </dependencies>
@@ -78,7 +78,7 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-logging</artifactId>
-        </dependency>Ø
+        </dependency>
     </dependencies>
     <build>
         <plugins>
