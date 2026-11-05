@@ -31,7 +31,7 @@ public class OrderCreateCommandHandler {
         log.info("Order is created with id: {}", orderCreated.getId().getValue());
         orderCreatedPaymentRequestMessagePublisher.publish(orderCreatedEvent);
 
-        return orderDataMapper.orderToCreateOrderResponse(orderCreated, "Order Created SuccesØsfully");
+        return orderDataMapper.orderToCreateOrderResponse(orderCreated, "Order created successfully");
     }
 
 
