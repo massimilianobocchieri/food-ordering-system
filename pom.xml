@@ -25,6 +25,7 @@
         <maven-compiler-plugin.version>3.9.0</maven-compiler-plugin.version>
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <mockito-core.version>4.3.1</mockito-core.version>
     </properties>
 
     <dependencyManagement>
@@ -59,6 +60,12 @@
                 <artifactId>common-domain</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-core</artifactId>
+                <version>${mockito-core.version}.</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
@@ -71,7 +78,7 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-logging</artifactId>
-        </dependency>
+        </dependency>Ø
     </dependencies>
     <build>
         <plugins>
