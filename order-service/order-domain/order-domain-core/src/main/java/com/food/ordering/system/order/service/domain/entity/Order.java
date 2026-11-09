@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.UUID;
 
 public class Order extends AggregateRoot<OrderId> {
+
+    public static final String FAILURE_MESSAGE_DELIMiTER = ",";
+
     private final CustomerId customerId;
     private final RestaurantId restaurantId;
     private final StreetAddress deliveryAddress;
