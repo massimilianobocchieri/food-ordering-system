@@ -30,6 +30,19 @@ spring:
     platform: postgres
     schema: classpath:init-schema.sql
     initialization-mode: always
+  ai:
+    openai:
+      api-key: ${OPEN_AI_KEY}
+      chat:
+        options:
+          model: gpt-4.1-mini
+          temperature: 0.7
+          maxTokens: 500
+
+order:
+  ai:
+    interpreter:
+      max-attempts: 3
 
 kafka-config:
   bootstrap-servers: localhost:19092, localhost:29092, localhost:39092
