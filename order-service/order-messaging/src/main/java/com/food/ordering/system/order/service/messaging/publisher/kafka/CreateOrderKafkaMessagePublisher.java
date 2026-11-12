@@ -1,4 +1,4 @@
-package messaging.publisher.kafka;
+package com.food.ordering.system.order.service.messaging.publisher.kafka;
 
 import com.food.ordering.system.kafka.order.avro.model.PaymentRequestAvroModel;
 import com.food.ordering.system.kafka.producer.service.KafkaProducer;
@@ -6,7 +6,7 @@ import com.food.ordering.system.order.service.domain.config.OrderServiceConfigDa
 import com.food.ordering.system.order.service.domain.event.OrderCreatedEvent;
 import com.food.ordering.system.order.service.domain.ports.output.message.publisher.payment.OrderCreatedPaymentRequestMessagePublisher;
 import lombok.extern.slf4j.Slf4j;
-import messaging.mapper.OrderMessagingDataMapper;
+import com.food.ordering.system.order.service.messaging.mapper.OrderMessagingDataMapper;
 import org.springframework.stereotype.Component;
 
 @Slf4j

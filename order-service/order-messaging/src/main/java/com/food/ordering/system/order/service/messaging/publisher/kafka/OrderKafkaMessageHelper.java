@@ -1,4 +1,4 @@
-package messaging.publisher.kafka;
+package com.food.ordering.system.order.service.messaging.publisher.kafka;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.RecordMetadata;

@@ -67,7 +67,7 @@ public class OrderDataAccessMapper {
                         .product(new Product(new ProductId(orderItemEntity.getProductId())))
                         .price(new Money(orderItemEntity.getPrice()))
                         .quantity(orderItemEntity.getQuantity())
-                        .subTotal(new Money(orderItemEntity.getSubtotal()))
+                        .subTotal(new Money(orderItemEntity.getSubTotal()))
                         .build())
                 .collect(Collectors.toList());
     }
@@ -86,7 +86,7 @@ public class OrderDataAccessMapper {
                         .productId(item.getProduct().getId().getValue())
                         .price(item.getPrice().getAmount())
                         .quantity(item.getQuantity())
-                        .subtotal(item.getSubTotal().getAmount())
+                        .subTotal(item.getSubTotal().getAmount())
                         .build())
                 .collect(Collectors.toList());
     }
