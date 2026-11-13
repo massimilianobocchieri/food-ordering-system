@@ -1,0 +1,35 @@
+server:
+  port: 8184
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres?binaryTransfer=true&reWriteBatchedInserts=true&stringtype=unspecified
+    username: postgres
+    password: admin
+    driver-class-name: org.postgresql.Driver
+
+  # 1. Esecuzione degli script SQL
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:init-schema.sql
+      data-locations: classpath:init-data.sql
+      separator: "^;"
+
+  # 2. Configurazione Spring Data JPA / Hibernate
+  jpa:
+    show-sql: true # Stampa le query SQL di Hibernate
+    defer-datasource-initialization: true # Esegue gli script .sql prima di Hibernate
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        format_sql: true # Formatta l'SQL su più righe leggibili
+
+# 3. Livello di Log (deve stare a livello root, NON dentro spring.jpa)
+logging:
+  level:
+    org.springframework.jdbc.datasource.init: DEBUG
+    org.springframework.sql.init: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
