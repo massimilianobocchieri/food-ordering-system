@@ -1,4 +1,4 @@
-package com.food.ordering.system.order.service.messaging.publisher.kafka;
+package com.food.ordering.system.kafka.producer;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.RecordMetadata;
@@ -9,8 +9,12 @@ import java.util.function.BiConsumer;
 
 @Slf4j
 @Component
-public class OrderKafkaMessageHelper {
-    public <T> BiConsumer<SendResult<String, T>, Throwable> getKafkaCallback(String responseTopicName, T requestAvroModel, String orderId, String requestAvroModelName) {
+public class KafkaMessageHelper {
+    public <T> BiConsumer<SendResult<String, T>, Throwable>
+    getKafkaCallback(String responseTopicName,
+                     T avroModel,
+                     String orderId,
+                     String avroModelName) {
         return (result, ex) -> {
             if (ex == null) {
                 RecordMetadata metadata = result.getRecordMetadata();
@@ -24,7 +28,7 @@ public class OrderKafkaMessageHelper {
                 );
             } else {
                 log.error("Error while sending {} " +
-                        "message {} to topic {}", requestAvroModelName, requestAvroModel, responseTopicName, ex);
+                        "message {} to topic {}", avroModelName, avroModel, responseTopicName, ex);
             }
         };
     }
