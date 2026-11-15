@@ -34,10 +34,10 @@ public class PaymentMessagingDataMapper {
     public PaymentRequest
     paymentRequestAvroModelToPaymentRequest(PaymentRequestAvroModel paymentRequestAvroModel) {
         return PaymentRequest.builder()
-                .id(paymentRequestAvroModel.getId())
-                .sagaId(paymentRequestAvroModel.getSagaId())
-                .customerId(paymentRequestAvroModel.getCustomerId())
-                .orderId(paymentRequestAvroModel.getOrderId())
+                .id(paymentRequestAvroModel.getId().toString())
+                .sagaId(paymentRequestAvroModel.getSagaId().toString())
+                .customerId(paymentRequestAvroModel.getCustomerId().toString())
+                .orderId(paymentRequestAvroModel.getOrderId().toString())
                 .price(paymentRequestAvroModel.getPrice())
                 .createdAt(paymentRequestAvroModel.getCreatedAt())
                 .paymentOrderStatus(PaymentOrderStatus.valueOf(paymentRequestAvroModel.getPaymentOrderStatus().name()))
@@ -46,11 +46,11 @@ public class PaymentMessagingDataMapper {
 
     private static PaymentResponseAvroModel fromPaymentEventToPaymentResponseAvroModel(PaymentEvent paymentEvent) {
         return PaymentResponseAvroModel.newBuilder()
-                .setId(UUID.randomUUID().toString())
-                .setSagaId("")
-                .setPaymentId(paymentEvent.getPayment().getId().getValue().toString())
-                .setCustomerId(paymentEvent.getPayment().getCustomerId().getValue().toString())
-                .setOrderId(paymentEvent.getPayment().getOrderId().getValue().toString())
+                .setId(UUID.randomUUID())
+                .setSagaId(UUID.randomUUID())
+                .setPaymentId(paymentEvent.getPayment().getId().getValue())
+                .setCustomerId(paymentEvent.getPayment().getCustomerId().getValue())
+                .setOrderId(paymentEvent.getPayment().getOrderId().getValue())
                 .setPrice(paymentEvent.getPayment().getPrice().getAmount())
                 .setPaymentStatus(PaymentStatus.valueOf(paymentEvent.getPayment().getPaymentStatus().name()))
                 .setFailureMessages(paymentEvent.getFailureMessages())

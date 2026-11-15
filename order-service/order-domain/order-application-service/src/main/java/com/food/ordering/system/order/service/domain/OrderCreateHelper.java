@@ -36,20 +36,22 @@ public class OrderCreateHelper {
 
     private final OrderNoteInterpreter orderNoteInterpreter;
 
-    private DomainEventPublisher<OrderCreatedEvent> orderCreatedEventDomainEventPublisher;
+    private final DomainEventPublisher<OrderCreatedEvent> orderCreatedEventDomainEventPublisher;
 
     public OrderCreateHelper(OrderDomainService orderDomainService,
                              OrderRepository orderRepository,
                              CustomerRepository customerRepository,
                              RestaurantRepository restaurantRepository,
                              OrderDataMapper orderDataMapper,
-                             OrderNoteInterpreter orderNoteInterpreter) {
+                             OrderNoteInterpreter orderNoteInterpreter,
+                             DomainEventPublisher<OrderCreatedEvent> orderCreatedEventDomainEventPublisher) {
         this.orderDomainService = orderDomainService;
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.restaurantRepository = restaurantRepository;
         this.orderDataMapper = orderDataMapper;
         this.orderNoteInterpreter = orderNoteInterpreter;
+        this.orderCreatedEventDomainEventPublisher = orderCreatedEventDomainEventPublisher;
     }
 
     @Transactional
