@@ -22,7 +22,7 @@ public class OrderItem extends BaseEntity<OrderItemId> {
     boolean isPriceValid(){
         return price.isGreaterThanZero() &&
                 price.equals(product.getPrice()) &&
-                price.multiply(new BigDecimal(quantity)).equals(subTotal);
+                price.multiply(quantity).equals(subTotal);
     }
 
     private OrderItem(Builder builder) {

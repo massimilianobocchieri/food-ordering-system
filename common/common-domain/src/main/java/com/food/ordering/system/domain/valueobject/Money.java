@@ -30,8 +30,8 @@ public class Money {
         return new Money(setScale(amount.add(money.getAmount())));
     }
 
-    public Money multiply(BigDecimal multiplier) {
-        return new Money(setScale(amount.multiply(multiplier)));
+    public Money multiply(int multiplier) {
+        return new Money(setScale(amount.multiply(new BigDecimal(multiplier))));
     }
 
     public BigDecimal getAmount() {
