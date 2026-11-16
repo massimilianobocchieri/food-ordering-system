@@ -21,5 +21,5 @@ public class PaymentResponse {
     private final BigDecimal price;
     private final Instant createdAt;
     private final PaymentStatus paymentStatus;
-    private final List<String> failureMessage;
+    private final List<String> failureMessages;
 }

@@ -71,7 +71,7 @@ public class OrderMessagingDataMapper {
                 .orderId(paymentResponseAvroModel.getOrderId().toString())
                 .createdAt(paymentResponseAvroModel.getCreatedAt())
                 .paymentStatus(PaymentStatus.valueOf(paymentResponseAvroModel.getPaymentStatus().name()))
-                .failureMessage(paymentResponseAvroModel.getFailureMessages())
+                .failureMessages(paymentResponseAvroModel.getFailureMessages())
                 .build();
     }
 
