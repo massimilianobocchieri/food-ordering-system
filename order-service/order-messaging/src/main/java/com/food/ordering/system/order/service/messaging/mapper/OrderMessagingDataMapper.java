@@ -53,7 +53,7 @@ public class OrderMessagingDataMapper {
                 .setRestaurantOrderStatus(RestaurantOrderStatus.valueOf(order.getOrderStatus().name()))
                 .setProducts(order.getItems().stream()
                         .map(orderItem -> Product.newBuilder()
-                                .setId(orderItem.getId().toString())
+                                .setId(new UUID(0L, orderItem.getId().getValue()))
                                 .setQuantity(orderItem.getQuantity())
                                 .build())
                         .collect(Collectors.toList()))
