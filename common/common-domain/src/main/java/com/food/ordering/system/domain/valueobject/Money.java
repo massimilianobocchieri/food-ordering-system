@@ -27,7 +27,7 @@ public class Money {
     }
 
     public Money subtract(Money money) {
-        return new Money(setScale(amount.add(money.getAmount())));
+        return new Money(setScale(amount.subtract(money.getAmount())));
     }
 
     public Money multiply(int multiplier) {
