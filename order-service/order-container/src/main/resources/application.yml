@@ -45,12 +45,8 @@ spring:
 # 3. Log dettagliati per l'inizializzazione SQL e Hibernate
 logging:
   level:
-    com.food.ordering.system: DEBUG
-    org.springframework.jdbc.datasource.init: ERROR
-    org.springframework.sql.init: ERROR
-    org.hibernate.SQL: ERROR
-    org.hibernate.orm.jdbc.bind: ERROR
-    org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor: DEBUG
+    root: WARN
+    com.food.ordering.system: INFO
 
 order-service:
   payment-request-topic-name: payment-request

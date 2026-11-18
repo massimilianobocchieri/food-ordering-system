@@ -29,7 +29,5 @@ spring:
 # 3. Livello di Log (deve stare a livello root, NON dentro spring.jpa)
 logging:
   level:
-    org.springframework.jdbc.datasource.init: DEBUG
-    org.springframework.sql.init: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
+    root: WARN
+    com.food.ordering.system: INFO
