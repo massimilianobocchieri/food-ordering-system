@@ -32,9 +32,10 @@ public class PayOrderKafkaMessagePublisher implements OrderPaidRestaurantRequest
     @Override
     public void publish(OrderPaidEvent domainEvent) {
         String orderId = domainEvent.getOrder().getId().getValue().toString();
-        RestaurantApprovalRequestAvroModel restaurantApprovalRequestAvroModel =
-                orderMessagingDataMapper.orderPaidEventToRestaurantApprovalRequestAvroModel(domainEvent);
         try {
+            RestaurantApprovalRequestAvroModel restaurantApprovalRequestAvroModel =
+                    orderMessagingDataMapper.orderPaidEventToRestaurantApprovalRequestAvroModel(domainEvent);
+            log.info("Sending RestaurantApprovalRequestAvroModel message with order id: {}", orderId);
             kafkaProducer.send(orderServiceConfigData.getRestaurantApprovalRequestTopicName(),
                     orderId,
                     restaurantApprovalRequestAvroModel,
