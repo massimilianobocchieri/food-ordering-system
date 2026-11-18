@@ -52,6 +52,7 @@ public class PaymentMessagingDataMapper {
                 .setCustomerId(paymentEvent.getPayment().getCustomerId().getValue())
                 .setOrderId(paymentEvent.getPayment().getOrderId().getValue())
                 .setPrice(paymentEvent.getPayment().getPrice().getAmount())
+                .setCreatedAt(paymentEvent.getPayment().getCreatedAt().toInstant())
                 .setPaymentStatus(PaymentStatus.valueOf(paymentEvent.getPayment().getPaymentStatus().name()))
                 .setFailureMessages(paymentEvent.getFailureMessages())
                 .build();
