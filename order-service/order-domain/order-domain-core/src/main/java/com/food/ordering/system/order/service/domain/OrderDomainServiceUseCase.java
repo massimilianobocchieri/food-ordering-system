@@ -34,7 +34,7 @@ public class OrderDomainServiceUseCase implements OrderDomainService {
     @Override
     public OrderPaidEvent payOrder(Order order, DomainEventPublisher<OrderPaidEvent> orderPaidEventDomainEventPublisher) {
         order.pay();
-        log.info("Order with id: {} is payed", order.getId().getValue());
+        log.info("Order with id: {} is paid", order.getId().getValue());
         return new OrderPaidEvent(order, ZonedDateTime.now(ZoneId.of(DomainConstants.UTC)), orderPaidEventDomainEventPublisher);
     }
 
