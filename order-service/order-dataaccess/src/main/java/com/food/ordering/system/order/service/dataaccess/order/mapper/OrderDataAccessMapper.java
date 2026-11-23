@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMiTER;
+import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMITER;
 
 @Component
 public class OrderDataAccessMapper {
@@ -35,7 +35,7 @@ public class OrderDataAccessMapper {
                 .orderStatus(order.getOrderStatus())
                 .orderPreferences(order.getOrderPreferences())
                 .failureMessages(order.getFailureMessages() != null
-                        ? String.join(FAILURE_MESSAGE_DELIMiTER, order.getFailureMessages())
+                        ? String.join(FAILURE_MESSAGE_DELIMITER, order.getFailureMessages())
                         : "")
                 .build();
         orderEntity.getAddress().setOrder(orderEntity);
@@ -56,7 +56,7 @@ public class OrderDataAccessMapper {
                 .orderPreferences(orderEntity.getOrderPreferences())
                 .failureMessages(orderEntity.getFailureMessages().isEmpty()
                         ? new ArrayList<>()
-                        : new ArrayList<>(Arrays.asList(orderEntity.getFailureMessages().split(FAILURE_MESSAGE_DELIMiTER))))
+                        : new ArrayList<>(Arrays.asList(orderEntity.getFailureMessages().split(FAILURE_MESSAGE_DELIMITER))))
                 .build();
     }
 
