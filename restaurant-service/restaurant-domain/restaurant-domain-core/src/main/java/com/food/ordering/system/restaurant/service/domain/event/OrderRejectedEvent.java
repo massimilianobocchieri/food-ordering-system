@@ -19,8 +19,7 @@ public class OrderRejectedEvent extends OrderApprovalEvent {
         this.orderRejectedEventDomainEventPublisher = orderRejectedEventDomainEventPublisher;
     }
 
-    @Override
-    public void fire() {
+    private void fire() {
         orderRejectedEventDomainEventPublisher.publish(this);
     }
 }

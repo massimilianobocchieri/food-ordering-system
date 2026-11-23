@@ -13,8 +13,7 @@ public class PaymentFailedEvent extends PaymentEvent{
         this.paymentFailedEventDomainEventPublisher = paymentFailedEventDomainEventPublisher;
     }
 
-    @Override
-    public void fire() {
+    private void fire() {
         paymentFailedEventDomainEventPublisher.publish(this);
 
     }

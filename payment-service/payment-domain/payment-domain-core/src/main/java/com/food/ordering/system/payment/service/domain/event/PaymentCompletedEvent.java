@@ -15,8 +15,7 @@ public class PaymentCompletedEvent extends PaymentEvent{
         this.paymentCompletedEventDomainEventPublisher = paymentCompletedEventDomainEventPublisher;
     }
 
-    @Override
-    public void fire() {
+    private void fire() {
         paymentCompletedEventDomainEventPublisher.publish(this);
     }
 }

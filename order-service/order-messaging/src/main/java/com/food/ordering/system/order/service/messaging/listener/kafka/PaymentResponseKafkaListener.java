@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMiTER;
+import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMITER;
 
 @Slf4j
 @Component
@@ -49,7 +49,7 @@ public class PaymentResponseKafkaListener implements KafkaConsumer<PaymentRespon
                     paymentResponseAvroModel.getPaymentStatus() == PaymentStatus.FAILED) {
                 log.info("Processing unsuccessful payment for order id: {}, with failure messages: {}",
                         paymentResponseAvroModel.getOrderId(),
-                        String.join(FAILURE_MESSAGE_DELIMiTER, paymentResponseAvroModel.getFailureMessages()));
+                        String.join(FAILURE_MESSAGE_DELIMITER, paymentResponseAvroModel.getFailureMessages()));
                 paymentResponseMessageListener.paymentCancelled(orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(paymentResponseAvroModel));
             }
         });

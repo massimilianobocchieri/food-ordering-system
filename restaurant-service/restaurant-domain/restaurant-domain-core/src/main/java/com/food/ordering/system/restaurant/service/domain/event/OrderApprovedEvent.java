@@ -20,8 +20,7 @@ public class OrderApprovedEvent extends OrderApprovalEvent {
         this.orderApprovedEventDomainEventPublisher = orderApprovedEventDomainEventPublisher;
     }
 
-    @Override
-    public void fire() {
+    private void fire() {
         orderApprovedEventDomainEventPublisher.publish(this);
     }
 }
