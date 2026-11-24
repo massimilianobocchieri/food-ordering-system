@@ -9,6 +9,7 @@ import com.food.ordering.system.payment.service.domain.event.PaymentCancelledEve
 import com.food.ordering.system.payment.service.domain.event.PaymentCompletedEvent;
 import com.food.ordering.system.payment.service.domain.event.PaymentEvent;
 import com.food.ordering.system.payment.service.domain.event.PaymentFailedEvent;
+import com.food.ordering.system.payment.service.domain.outbox.model.OrderEventPayload;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -16,23 +17,7 @@ import java.util.UUID;
 @Component
 public class PaymentMessagingDataMapper {
 
-    public PaymentResponseAvroModel
-    paymentCompletedEventToPaymentResponseAvroModel(PaymentCompletedEvent paymentCompletedEvent) {
-        return fromPaymentEventToPaymentResponseAvroModel(paymentCompletedEvent);
-    }
-
-    public PaymentResponseAvroModel
-    paymentCancelledEventToPaymentResponseAvroModel(PaymentCancelledEvent paymentCancelledEvent) {
-        return fromPaymentEventToPaymentResponseAvroModel(paymentCancelledEvent);
-    }
-
-    public PaymentResponseAvroModel
-    paymentFailedEventToPaymentResponseAvroModel(PaymentFailedEvent paymentFailedEvent) {
-        return fromPaymentEventToPaymentResponseAvroModel(paymentFailedEvent);
-    }
-
-    public PaymentRequest
-    paymentRequestAvroModelToPaymentRequest(PaymentRequestAvroModel paymentRequestAvroModel) {
+    public PaymentRequest paymentRequestAvroModelToPaymentRequest(PaymentRequestAvroModel paymentRequestAvroModel) {
         return PaymentRequest.builder()
                 .id(paymentRequestAvroModel.getId().toString())
                 .sagaId(paymentRequestAvroModel.getSagaId().toString())
@@ -44,17 +29,18 @@ public class PaymentMessagingDataMapper {
                 .build();
     }
 
-    private static PaymentResponseAvroModel fromPaymentEventToPaymentResponseAvroModel(PaymentEvent paymentEvent) {
+    public PaymentResponseAvroModel orderEventPayloadToPaymentResponseAvroModel(UUID sagaId,
+                                                                                OrderEventPayload orderEventPayload) {
         return PaymentResponseAvroModel.newBuilder()
                 .setId(UUID.randomUUID())
-                .setSagaId(UUID.randomUUID())
-                .setPaymentId(paymentEvent.getPayment().getId().getValue())
-                .setCustomerId(paymentEvent.getPayment().getCustomerId().getValue())
-                .setOrderId(paymentEvent.getPayment().getOrderId().getValue())
-                .setPrice(paymentEvent.getPayment().getPrice().getAmount())
-                .setCreatedAt(paymentEvent.getPayment().getCreatedAt().toInstant())
-                .setPaymentStatus(PaymentStatus.valueOf(paymentEvent.getPayment().getPaymentStatus().name()))
-                .setFailureMessages(paymentEvent.getFailureMessages())
+                .setSagaId(sagaId)
+                .setPaymentId(UUID.fromString(orderEventPayload.getPaymentId()))
+                .setCustomerId(UUID.fromString(orderEventPayload.getCustomerId()))
+                .setOrderId(UUID.fromString(orderEventPayload.getOrderId()))
+                .setPrice(orderEventPayload.getPrice())
+                .setCreatedAt(orderEventPayload.getCreatedAt().toInstant())
+                .setPaymentStatus(PaymentStatus.valueOf(orderEventPayload.getPaymentStatus()))
+                .setFailureMessages(orderEventPayload.getFailureMessages())
                 .build();
     }
 }
