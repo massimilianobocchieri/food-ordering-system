@@ -77,11 +77,13 @@ public class PaymentRequestHelper {
         } else {
             log.info("Received payment rollback event for order id: {}", paymentRequest.getOrderId());
             Optional<Payment> paymentResponse = paymentRepository.findByOrderId(UUID.fromString(paymentRequest.getOrderId()));
-            paymentResponse.ifPresentOrElse(payment ->
-                            executePaymentFlow(
-                                    payment,
-                                    paymentDomainService::validateAndCancelPayment
-                            ),
+            paymentResponse.ifPresentOrElse(payment -> {
+                        PaymentEvent paymentEvent = executePaymentFlow(
+                                payment,
+                                paymentDomainService::validateAndCancelPayment
+                        );
+                        persistOrderOutboxMessage(paymentRequest.getSagaId(), paymentEvent);
+                    },
                     () -> {
                         log.error("Payment with order id: {} could not be found!", paymentRequest.getOrderId());
                         throw new PaymentNotFoundException("Payment with order id: " + paymentRequest.getOrderId() +
