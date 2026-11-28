@@ -84,7 +84,7 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
                 .ifPresentOrElse(orderApprovalOutboxMessage -> {
                             OrderCancelledEvent domainEvent = rollbackOrder(restaurantApprovalResponse);
                             SagaStatus sagaStatus = orderSagaHelper.orderStatusToSagaStatus(
-                                    orderApprovalOutboxMessage.getOrderStatus());
+                                    domainEvent.getOrder().getOrderStatus());
 
                             approvalOutboxHelper.save(getUpdatedApprovalOutboxMessage(
                                     orderApprovalOutboxMessage,
