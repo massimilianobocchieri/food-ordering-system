@@ -63,7 +63,7 @@ public class OrderDataMapper {
         Order order = orderCreatedEvent.getOrder();
         return OrderPaymentEventPayload.builder()
                 .customerId(order.getCustomerId().getValue().toString())
-                .orderId(order.getId().toString())
+                .orderId(order.getId().getValue().toString())
                 .price(order.getPrice().getAmount())
                 .createdAt(orderCreatedEvent.getCreatedAt())
                 .paymentOrderStatus(PaymentOrderStatus.PENDING.name())
@@ -74,7 +74,7 @@ public class OrderDataMapper {
         Order order = orderPaidEvent.getOrder();
 
         return OrderApprovalEventPayload.builder()
-                .orderId(order.getId().toString())
+                .orderId(order.getId().getValue().toString())
                 .restaurantId(order.getRestaurantId().getValue().toString())
                 .restaurantOrderStatus(RestaurantOrderStatus.PAID.name())
                 .products(buildOrderApprovalEventsProducts(order.getItems()))
@@ -87,7 +87,7 @@ public class OrderDataMapper {
         Order eventOrder = orderCancelledEvent.getOrder();
         return OrderPaymentEventPayload.builder()
                 .customerId(eventOrder.getCustomerId().getValue().toString())
-                .orderId(eventOrder.getId().toString())
+                .orderId(eventOrder.getId().getValue().toString())
                 .price(eventOrder.getPrice().getAmount())
                 .createdAt(orderCancelledEvent.getCreatedAt())
                 .paymentOrderStatus(PaymentOrderStatus.CANCELLED.name())
