@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Data
 @Configuration
-@ConfigurationProperties(prefix = "customer-services")
+@ConfigurationProperties(prefix = "customer-service")
 public class CustomerServiceConfigData {
     private String customerTopicName;
 }

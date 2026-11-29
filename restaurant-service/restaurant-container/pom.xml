@@ -42,7 +42,7 @@
                 <version>3.4.2</version>
                 <configuration>
                     <to>
-                        <image>${project.groupId}/payment.service:${project.version}</image>
+                        <image>${project.groupId}/restaurant.service:${project.version}</image>
                     </to>
                 </configuration>
                 <executions>

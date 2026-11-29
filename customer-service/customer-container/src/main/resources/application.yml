@@ -3,7 +3,7 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/postgres?binaryTransfer=true&reWriteBatchedInserts=true&stringtype=unspecified
+    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=customer&binaryTransfer=true&reWriteBatchedInserts=true&stringtype=unspecified
     username: postgres
     password: admin
     driver-class-name: org.postgresql.Driver
@@ -17,7 +17,7 @@ spring:
 
   # 2. Configurazione Spring Data JPA / Hibernate
   jpa:
-    show-sql: true # Stampa le query SQL di Hibernate
+    show-sql: false # Stampa le query SQL di Hibernate
     defer-datasource-initialization: true # Esegue gli script .sql prima di Hibernate
     hibernate:
       ddl-auto: none
