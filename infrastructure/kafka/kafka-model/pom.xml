@@ -38,6 +38,10 @@
                         <configuration>
                             <sourceDirectory>src/main/resources/avro</sourceDirectory>
                             <outputDirectory>src/main/java</outputDirectory>
+                            <imports>
+                                <import>${project.basedir}/src/main/resources/avro/source.avsc</import>
+                                <import>${project.basedir}/src/main/resources/avro/block.avsc</import>
+                            </imports>
                         </configuration>
                     </execution>
                 </executions>
