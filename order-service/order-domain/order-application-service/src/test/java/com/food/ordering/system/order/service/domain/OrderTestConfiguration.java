@@ -8,17 +8,7 @@ import org.springframework.context.annotation.Bean;
 
 @SpringBootApplication(scanBasePackages = "com.food.ordering.system")
 public class OrderTestConfiguration {
-
-    @Bean
-    public PaymentRequestMessagePublisher paymentRequestMessagePublisher() {
-        return Mockito.mock(PaymentRequestMessagePublisher.class);
-    }
-
-    @Bean
-    public RestaurantApprovalRequestMessagePublisher restaurantApprovalRequestMessagePublisher() {
-        return Mockito.mock(RestaurantApprovalRequestMessagePublisher.class);
-    }
-
+    
     @Bean
     public OrderRepository orderRepository() {
         return Mockito.mock(OrderRepository.class);
