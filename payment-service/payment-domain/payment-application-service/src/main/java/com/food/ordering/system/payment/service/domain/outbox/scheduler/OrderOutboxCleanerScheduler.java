@@ -16,12 +16,9 @@ import java.util.Optional;
 public class OrderOutboxCleanerScheduler implements OutboxScheduler {
 
     private final OrderOutboxHelper orderOutboxHelper;
-    private final PaymentResponseMessagePublisher paymentResponseMessagePublisher;
 
-    public OrderOutboxCleanerScheduler(OrderOutboxHelper orderOutboxHelper,
-                                       PaymentResponseMessagePublisher paymentResponseMessagePublisher) {
+    public OrderOutboxCleanerScheduler(OrderOutboxHelper orderOutboxHelper) {
         this.orderOutboxHelper = orderOutboxHelper;
-        this.paymentResponseMessagePublisher = paymentResponseMessagePublisher;
     }
 
     @Override

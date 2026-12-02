@@ -15,12 +15,16 @@ sleep 5
 
 echo "Shutdown init postgres"
 
-docker-compose -f -f postgres_debezium.yml down -v
+docker-compose -f common.yml -f postgres_debezium.yml down -v
 
 sleep 5
 
 echo "Deleting Kafka volumes"
 
 yes | rm -r ./volumes/kafka/*
+
+echo "Deleting Postgres volumes"
+
+yes | rm -r ./volumes/postgres/*
 
 echo "Shutdown services"

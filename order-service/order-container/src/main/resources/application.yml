@@ -49,8 +49,8 @@ logging:
     com.food.ordering.system: INFO
 
 order-service:
-  payment-request-topic-name: debezium.order.payment-outbox
-  payment-response-topic-name: debezium.payment.order-outbox
+  payment-request-topic-name: debezium.order.payment_outbox
+  payment-response-topic-name: debezium.payment.order_outbox
   restaurant-approval-request-topic-name: debezium.order.restaurant_approval_outbox
   restaurant-approval-response-topic-name: debezium.restaurant.order_outbox
   customer-topic-name: customer

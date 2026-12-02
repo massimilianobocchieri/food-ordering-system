@@ -1,0 +1,15 @@
+Change Data Capture Pessimistic Locking:
+300 records -> 13 seconds
+1500 records -> 37 seconds
+3000 records -> 113 seconds
+
+
+Change Data Capture NO Locking: (Here UseCase fails coz concurrent access, data inconsistencies on creidt entry /History -> DomainService/Aggregate on Payment rejects
+
+30 records -> 3 milliseconds
+
+
+
+
+
+

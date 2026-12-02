@@ -33,10 +33,8 @@ logging:
     com.food.ordering.system: INFO
 
 restaurant-service:
-  restaurant-approval-request-topic-name: restaurant-approval-request
-  restaurant-approval-response-topic-name: restaurant-approval-response
-  outbox-scheduler-fixed-rate: 10000
-  outbox-scheduler-initial-delay: 10000
+  restaurant-approval-request-topic-name: debezium.order.restaurant_approval_outbox
+  restaurant-approval-response-topic-name: debezium.order_outbox
 
 kafka-config:
   bootstrap-servers: localhost:19092, localhost:29092, localhost:39092
