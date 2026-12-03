@@ -35,6 +35,8 @@ logging:
 payment-service:
   payment-request-topic-name: debezium.order.payment_outbox
   payment-response-topic-name: debezium.payment.order_outbox
+  max-execution: 100
+
 
 kafka-config:
   bootstrap-servers: localhost:19092, localhost:29092, localhost:39092

@@ -11,5 +11,5 @@ public class PaymentServiceConfigData {
 
     private String paymentRequestTopicName;
     private String paymentResponseTopicName;
-
+    private int maxExecution;
 }
