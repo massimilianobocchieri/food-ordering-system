@@ -1,9 +1,84 @@
-# food-ordering-system
+# Food Ordering System — Event-Driven Microservices & DDD
 
-### TODO
-- Add more UT mainly for domain application service missing to document and enforce domain logic invariants
-- Handle Outbox stuff in the correct layer (i.e the scheduler and the implementation) coz at the moment application service is depending on infrastructure module and that smells
-- Add observability in the project (distributed tracing, logging, metrics)
-- Enforce idempotency with a concept of eventId saved in the outbox table of the emitting service, creating an inbox/processed event table of the receiving service and using it for idepmpotency check in the event listener called by kafka consumer adapter
-- Implement consistency with outbox pattern in Customer Service
+A distributed, event-driven microservices architecture built with **Java 21** and **Spring Boot**, implementing **Domain-Driven Design (DDD)**, **Clean / Hexagonal Architecture**, **SAGA Orchestration**, **CQRS**, and the **Transactional Outbox Pattern** with **Debezium CDC**.
 
+> **Context & Attribution:** Originally inspired by Ali Gelenler's Udemy course *"Microservices: Clean Architecture, DDD, SAGA, Outbox & Kafka"*, upgraded to **Java 21** and extended with production-oriented patterns including Debezium Change Data Capture, Kafka KRaft mode, swappable LLM integration (OpenAI / local Ollama), and critical architectural refinements.
+
+---
+
+## Architecture & Core Patterns
+
+* **Hexagonal & Clean Architecture:** Strict separation between `domain-core` (pure business logic and domain invariants), `application-service` (use cases, ports, and outbox orchestration), `dataaccess` (JPA/PostgreSQL adapters), `messaging` (Kafka producers/consumers with Avro schemas), and `container` (Spring Boot wiring).
+* **Domain-Driven Design (DDD):** Bounded contexts modeled around core aggregates (`Order`, `Payment`, `Restaurant`, `Customer`), rich domain entities, value objects, and domain events.
+* **Distributed Transactions via SAGA Pattern:** Coordinates multi-service order processing (`Order -> Payment -> Restaurant`) with compensating transactions to guarantee eventual consistency across services.
+* **CQRS & Event-Carried State Transfer:** Decouples query/validation paths from write ownership — `customer-service` publishes customer lifecycle events while `order-service` maintains a local read-optimized replica to validate orders asynchronously without synchronous cross-service calls.
+* **Transactional Outbox & Debezium CDC:** Atomic persistence of domain state and outbox events within the same local PostgreSQL transaction, capturing WAL changes via **Debezium** and streaming them reliably to **Apache Kafka** (with Confluent Schema Registry & Avro).
+* **Concurrency Control & Idempotency:** Built-in protection against duplicate processing and race conditions using **Optimistic Locking (`@Version`)**, composite database constraints (`saga_id` + `outbox_status`), and state-machine guards in event listeners.
+* **Swappable LLM / AI Integration:** Dedicated AI module built on **Spring AI** supporting externalized provider configuration — seamlessly switching between **OpenAI** cloud endpoints and self-hosted local models via **Ollama** (through OpenAI-compatible APIs or native Ollama bindings) behind clean architectural boundaries.
+
+---
+
+## Services Overview
+
+| Service | Responsibility |
+| :--- | :--- |
+| **`order-service`** | Entry point REST API; manages order lifecycle, SAGA orchestration steps, local customer read-model (CQRS), and payment/restaurant outbox state. |
+| **`payment-service`** | Handles customer credit validation, debit/credit ledger entries, and compensating refunds. |
+| **`restaurant-service`** | Validates product availability, restaurant status, and order approval/rejection events. |
+| **`customer-service`** | Manages customer creation and propagates customer events to downstream bounded contexts. |
+| **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events). |
+| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, SAGA/Outbox abstractions, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
+
+---
+
+## Tech Stack
+
+* **Language & Framework:** Java 21, Spring Boot, Spring Data JPA, Spring Kafka, Spring AI (OpenAI & Ollama)
+* **Messaging & CDC:** Apache Kafka (KRaft mode & ZooKeeper setups), Confluent Schema Registry, Apache Avro, Debezium Connector
+* **Database:** PostgreSQL
+* **Build & Containerization:** Maven (multi-module, including microservice Docker image packaging), Docker & Docker Compose (multi-broker Kafka cluster, Schema Registry, Kafka Connect/Debezium, PostgreSQL, Kafka UI, local Ollama runtime)
+* **Cloud & Orchestration:** Tested locally and on **Google Cloud Platform (GKE)** with **Kubernetes & Helm Charts** (manifests planned for consolidation in this repository)
+
+---
+
+## Getting Started (Local Infrastructure)
+
+1. **Configure LLM provider settings (OpenAI or local Ollama):**
+   When running services with the AI integration module enabled, either export your OpenAI API key or point the application properties to a local Ollama instance (`infrastructure/docker-compose/local_llm_ollama.yml`):
+   ```bash
+   export OPENAI_API_KEY=your_openai_api_key
+   ```
+
+2. **Build the Maven multi-module project (and optional service Docker images):**
+   ```bash
+   mvn clean install
+   ```
+
+3. **Start the Docker infrastructure (Kafka KRaft cluster, Schema Registry, PostgreSQL, Debezium):**
+   ```bash
+   cd infrastructure/docker-compose
+   ./start-up.sh
+   ```
+
+4. **Run the Spring Boot microservices:**
+   Start `customer-service`, `order-service`, `payment-service`, and `restaurant-service` from their respective `*-container` modules via your IDE or packaged Docker images.
+
+5. **Tear down the local infrastructure when finished:**
+   ```bash
+   cd infrastructure/docker-compose
+   ./shutdown.sh
+   ```
+
+---
+
+## Architectural Reflections & Roadmap
+
+Beyond the current implementation, the following architectural improvements have been identified for future iterations:
+
+* **Strict Dependency Inversion on Outbox:** Decouple `application-service` modules from `infrastructure` abstractions by moving outbox scheduling and persistence contracts strictly behind output ports.
+* **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
+* **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
+* **Clean Exception Boundaries:** Replace domain exceptions leaking into messaging adapters (`KafkaMessageHelper`) with dedicated infrastructure/messaging exception types.
+* **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
+* **Expanded Domain Test Coverage:** Increase unit and slice test coverage across `application-service` layers to explicitly document and enforce domain invariants.
+* **Kubernetes & Helm Consolidation:** Bring the local and GKE Kubernetes manifests and Helm charts directly into this repository alongside CI/CD automation.
