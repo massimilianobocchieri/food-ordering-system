@@ -2,7 +2,7 @@
 
 A distributed, event-driven microservices architecture built with **Java 21** and **Spring Boot**, implementing **Domain-Driven Design (DDD)**, **Clean / Hexagonal Architecture**, **SAGA Orchestration**, **CQRS**, and the **Transactional Outbox Pattern** with **Debezium CDC**.
 
-> **Context & Attribution:** Originally inspired by Ali Gelenler's Udemy course *"Microservices: Clean Architecture, DDD, SAGA, Outbox & Kafka"*, upgraded to **Java 21** and extended with production-oriented patterns including Debezium Change Data Capture, Kafka KRaft mode, swappable LLM integration (OpenAI / local Ollama), and critical architectural refinements.
+> **Context & Attribution:** This repository is based on the original implementation from Ali Gelenler's Udemy course (*"Microservices: Clean Architecture, DDD, SAGA, Outbox & Kafka"*) — original repository: [agelenler/food-ordering-system](https://github.com/agelenler/food-ordering-system). Upgraded to Java 21, refined for public reference, and accompanied by critical architectural assessments.
 
 ---
 
