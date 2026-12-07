@@ -40,3 +40,4 @@ infrastructure/docker-compose/volumes/
 ### infrastructure kafka-model generated avro model schema classes
 infrastructure/kafka/kafka-model/src/main/java/
 /infrastructure/docker-compose/cluster-id-dir/clusterId
+.idea/
