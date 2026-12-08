@@ -1,4 +1,3 @@
-cat << 'EOF' > README.md
 # Food Ordering System — Event-Driven Microservices & DDD
 
 A distributed, event-driven microservices architecture built with **Java 21** and **Spring Boot**, implementing **Domain-Driven Design (DDD)**, **Clean / Hexagonal Architecture**, **SAGA Orchestration**, **CQRS**, and the **Transactional Outbox Pattern** with **Debezium CDC**.
@@ -89,6 +88,22 @@ The build separates fast, isolated unit tests from container-backed integration 
 
 ---
 
+## Testing Strategy & Execution
+
+The build separates fast, isolated unit tests from container-backed integration tests using **Maven Surefire** and **Maven Failsafe**:
+
+- **Unit Tests (`maven-surefire-plugin`)**: Execute during the `test` phase, validating domain invariants, business rules, and application service use cases with zero external infrastructure dependencies.
+- **Integration Tests (`maven-failsafe-plugin`)**: Execute during the `integration-test` and `verify` phases against an ephemeral **PostgreSQL 16** container managed via **Testcontainers** (`@ActiveProfiles("test")`). They verify SAGA concurrency, optimistic locking (`@Version`), and Transactional Outbox persistence against real PostgreSQL `JSONB` and enum types, while keeping Kafka listener auto-startup disabled in `application-test.yml` so database integration tests remain self-contained.
+
+| Goal | Command | Requirements |
+| :--- | :--- | :--- |
+| **Unit tests only** (fast feedback) | `mvn test` | JDK 21, Maven |
+| **Full build & integration tests** | `mvn clean verify` (or `mvn clean install`) | JDK 21, Maven, **Docker running** |
+| **Full build skipping integration tests** | `mvn clean install -DskipITs` | JDK 21, Maven (no Docker required) |
+| **Single service integration tests** | `mvn verify -pl order-service/order-container -am` | JDK 21, Maven, **Docker running** |
+
+---
+
 ## Architectural Reflections & Roadmap
 
 Beyond the current implementation, the following architectural improvements have been identified for future iterations:
@@ -100,4 +115,3 @@ Beyond the current implementation, the following architectural improvements have
 - **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
 - **Expanded Domain Test Coverage:** Increase unit and slice test coverage across `application-service` layers to explicitly document and enforce domain invariants.
 - **Kubernetes & Helm Consolidation:** Bring the local and GKE Kubernetes manifests and Helm charts directly into this repository alongside CI/CD automation.
-  EOF
