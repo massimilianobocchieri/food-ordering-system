@@ -3,6 +3,8 @@ package com.food.ordering.system.payment.service.dataaccess.credithistory.entity
 import com.food.ordering.system.payment.service.domain.valueobject.TransactionType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -22,6 +24,7 @@ public class CreditHistoryEntity {
     private UUID customerId;
     private BigDecimal amount;
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private TransactionType type;
 
     @Override

@@ -26,6 +26,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        default_schema: payment
 # 3. Log dettagliati per l'inizializzazione SQL e Hibernate
 logging:
   level:

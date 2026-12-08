@@ -1,0 +1,11 @@
+spring:
+  kafka:
+    listener:
+      auto-startup: false
+
+kafka-config:
+  bootstrap-servers: localhost:9092
+  schema-registry-url: http://localhost:8081
+
+kafka-consumer-config:
+  auto-startup: false

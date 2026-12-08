@@ -4,6 +4,8 @@ import com.food.ordering.system.domain.valueobject.PaymentStatus;
 import com.food.ordering.system.outbox.OutboxStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.ZonedDateTime;
 import java.util.Objects;
@@ -24,10 +26,13 @@ public class OrderOutboxEntity {
     private ZonedDateTime createdAt;
     private ZonedDateTime processedAt;
     private String type;
+    @JdbcTypeCode(SqlTypes.JSON)
     private String payload;
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private OutboxStatus outboxStatus;
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private PaymentStatus paymentStatus;
     @Version
     private int version;

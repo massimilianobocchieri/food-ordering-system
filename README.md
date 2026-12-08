@@ -1,3 +1,4 @@
+cat << 'EOF' > README.md
 # Food Ordering System — Event-Driven Microservices & DDD
 
 A distributed, event-driven microservices architecture built with **Java 21** and **Spring Boot**, implementing **Domain-Driven Design (DDD)**, **Clean / Hexagonal Architecture**, **SAGA Orchestration**, **CQRS**, and the **Transactional Outbox Pattern** with **Debezium CDC**.
@@ -8,13 +9,13 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 
 ## Architecture & Core Patterns
 
-* **Hexagonal & Clean Architecture:** Strict separation between `domain-core` (pure business logic and domain invariants), `application-service` (use cases, ports, and outbox orchestration), `dataaccess` (JPA/PostgreSQL adapters), `messaging` (Kafka producers/consumers with Avro schemas), and `container` (Spring Boot wiring).
-* **Domain-Driven Design (DDD):** Bounded contexts modeled around core aggregates (`Order`, `Payment`, `Restaurant`, `Customer`), rich domain entities, value objects, and domain events.
-* **Distributed Transactions via SAGA Pattern:** Coordinates multi-service order processing (`Order -> Payment -> Restaurant`) with compensating transactions to guarantee eventual consistency across services.
-* **CQRS & Event-Carried State Transfer:** Decouples query/validation paths from write ownership — `customer-service` publishes customer lifecycle events while `order-service` maintains a local read-optimized replica to validate orders asynchronously without synchronous cross-service calls.
-* **Transactional Outbox & Debezium CDC:** Atomic persistence of domain state and outbox events within the same local PostgreSQL transaction, capturing WAL changes via **Debezium** and streaming them reliably to **Apache Kafka** (with Confluent Schema Registry & Avro).
-* **Concurrency Control & Idempotency:** Built-in protection against duplicate processing and race conditions using **Optimistic Locking (`@Version`)**, composite database constraints (`saga_id` + `outbox_status`), and state-machine guards in event listeners.
-* **Swappable LLM / AI Integration:** Dedicated AI module built on **Spring AI** supporting externalized provider configuration — seamlessly switching between **OpenAI** cloud endpoints and self-hosted local models via **Ollama** (through OpenAI-compatible APIs or native Ollama bindings) behind clean architectural boundaries.
+- **Hexagonal & Clean Architecture:** Strict separation between `domain-core` (pure business logic and domain invariants), `application-service` (use cases, ports, and outbox orchestration), `dataaccess` (JPA/PostgreSQL adapters), `messaging` (Kafka producers/consumers with Avro schemas), and `container` (Spring Boot wiring).
+- **Domain-Driven Design (DDD):** Bounded contexts modeled around core aggregates (`Order`, `Payment`, `Restaurant`, `Customer`), rich domain entities, value objects, and domain events.
+- **Distributed Transactions via SAGA Pattern:** Coordinates multi-service order processing (`Order -> Payment -> Restaurant`) with compensating transactions to guarantee eventual consistency across services.
+- **CQRS & Event-Carried State Transfer:** Decouples query/validation paths from write ownership — `customer-service` publishes customer lifecycle events while `order-service` maintains a local read-optimized replica to validate orders asynchronously without synchronous cross-service calls.
+- **Transactional Outbox & Debezium CDC:** Atomic persistence of domain state and outbox events within the same local PostgreSQL transaction, capturing WAL changes via **Debezium** and streaming them reliably to **Apache Kafka** (with Confluent Schema Registry & Avro).
+- **Concurrency Control & Idempotency:** Built-in protection against duplicate processing and race conditions using **Optimistic Locking (`@Version`)**, composite database constraints (`saga_id` + `outbox_status`), and state-machine guards in event listeners.
+- **Swappable LLM / AI Integration:** Dedicated AI module built on **Spring AI** supporting externalized provider configuration — seamlessly switching between **OpenAI** cloud endpoints and self-hosted local models via **Ollama** (through OpenAI-compatible APIs or native Ollama bindings) behind clean architectural boundaries.
 
 ---
 
@@ -33,11 +34,11 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 
 ## Tech Stack
 
-* **Language & Framework:** Java 21, Spring Boot, Spring Data JPA, Spring Kafka, Spring AI (OpenAI & Ollama)
-* **Messaging & CDC:** Apache Kafka (KRaft mode & ZooKeeper setups), Confluent Schema Registry, Apache Avro, Debezium Connector
-* **Database:** PostgreSQL
-* **Build & Containerization:** Maven (multi-module, including microservice Docker image packaging), Docker & Docker Compose (multi-broker Kafka cluster, Schema Registry, Kafka Connect/Debezium, PostgreSQL, Kafka UI, local Ollama runtime)
-* **Cloud & Orchestration:** Tested locally and on **Google Cloud Platform (GKE)** with **Kubernetes & Helm Charts** (manifests planned for consolidation in this repository)
+- **Language & Framework:** Java 21, Spring Boot, Spring Data JPA, Spring Kafka, Spring AI (OpenAI & Ollama)
+- **Messaging & CDC:** Apache Kafka (KRaft mode & ZooKeeper setups), Confluent Schema Registry, Apache Avro, Debezium Connector
+- **Database & Testing:** PostgreSQL 16, Testcontainers (PostgreSQL), JUnit 5, Maven Surefire & Failsafe
+- **Build & Containerization:** Maven (multi-module, including microservice Docker image packaging), Docker & Docker Compose (multi-broker Kafka cluster, Schema Registry, Kafka Connect/Debezium, PostgreSQL, Kafka UI, local Ollama runtime)
+- **Cloud & Orchestration:** Tested locally and on **Google Cloud Platform (GKE)** with **Kubernetes & Helm Charts** (manifests planned for consolidation in this repository)
 
 ---
 
@@ -49,7 +50,8 @@ A distributed, event-driven microservices architecture built with **Java 21** an
    export OPENAI_API_KEY=your_openai_api_key
    ```
 
-2. **Build the Maven multi-module project (and optional service Docker images):**
+2. **Build the Maven multi-module project (including unit and integration tests):**
+   Requires a running Docker daemon for Testcontainers-backed integration tests (append `-DskipITs` to build with unit tests only):
    ```bash
    mvn clean install
    ```
@@ -71,14 +73,31 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 
 ---
 
+## Testing Strategy & Execution
+
+The build separates fast, isolated unit tests from container-backed integration tests using **Maven Surefire** and **Maven Failsafe**:
+
+- **Unit Tests (`maven-surefire-plugin`)**: Execute during the `test` phase, validating domain invariants, business rules, and application service use cases with zero external infrastructure dependencies.
+- **Integration Tests (`maven-failsafe-plugin`)**: Execute during the `integration-test` and `verify` phases against an ephemeral **PostgreSQL 16** container managed via **Testcontainers** (`@ActiveProfiles("test")`). They verify SAGA concurrency, optimistic locking (`@Version`), and Transactional Outbox persistence against real PostgreSQL `JSONB` and enum types, while keeping Kafka listener auto-startup disabled in `application-test.yml` so database integration tests remain self-contained.
+
+| Goal | Command | Requirements |
+| :--- | :--- | :--- |
+| **Unit tests only** (fast feedback) | `mvn test` | JDK 21, Maven |
+| **Full build & integration tests** | `mvn clean verify` (or `mvn clean install`) | JDK 21, Maven, **Docker running** |
+| **Full build skipping integration tests** | `mvn clean install -DskipITs` | JDK 21, Maven (no Docker required) |
+| **Single service integration tests** | `mvn verify -pl order-service/order-container -am` | JDK 21, Maven, **Docker running** |
+
+---
+
 ## Architectural Reflections & Roadmap
 
 Beyond the current implementation, the following architectural improvements have been identified for future iterations:
 
-* **Strict Dependency Inversion on Outbox:** Decouple `application-service` modules from `infrastructure` abstractions by moving outbox scheduling and persistence contracts strictly behind output ports.
-* **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
-* **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
-* **Clean Exception Boundaries:** Replace domain exceptions leaking into messaging adapters (`KafkaMessageHelper`) with dedicated infrastructure/messaging exception types.
-* **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
-* **Expanded Domain Test Coverage:** Increase unit and slice test coverage across `application-service` layers to explicitly document and enforce domain invariants.
-* **Kubernetes & Helm Consolidation:** Bring the local and GKE Kubernetes manifests and Helm charts directly into this repository alongside CI/CD automation.
+- **Strict Dependency Inversion on Outbox:** Decouple `application-service` modules from `infrastructure` abstractions by moving outbox scheduling and persistence contracts strictly behind output ports.
+- **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
+- **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
+- **Clean Exception Boundaries:** Replace domain exceptions leaking into messaging adapters (`KafkaMessageHelper`) with dedicated infrastructure/messaging exception types.
+- **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
+- **Expanded Domain Test Coverage:** Increase unit and slice test coverage across `application-service` layers to explicitly document and enforce domain invariants.
+- **Kubernetes & Helm Consolidation:** Bring the local and GKE Kubernetes manifests and Helm charts directly into this repository alongside CI/CD automation.
+  EOF

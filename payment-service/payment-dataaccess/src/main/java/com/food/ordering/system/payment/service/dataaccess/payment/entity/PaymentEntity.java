@@ -3,6 +3,8 @@ package com.food.ordering.system.payment.service.dataaccess.payment.entity;
 import com.food.ordering.system.domain.valueobject.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.ZonedDateTime;
@@ -23,6 +25,7 @@ public class PaymentEntity {
     private UUID orderId;
     private BigDecimal price;
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private PaymentStatus status;
     private ZonedDateTime createdAt;
 
