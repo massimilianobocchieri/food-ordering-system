@@ -27,6 +27,7 @@ public class OrderEntity {
     private UUID trackingId;
     private BigDecimal price;
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     private OrderStatus orderStatus;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "order_preferences")
