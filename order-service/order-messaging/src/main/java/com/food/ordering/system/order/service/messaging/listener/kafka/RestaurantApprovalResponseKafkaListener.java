@@ -1,6 +1,6 @@
 package com.food.ordering.system.order.service.messaging.listener.kafka;
 
-import com.food.ordering.system.domain.event.payload.RestaurantOrderEventPayload;
+import com.food.ordering.system.outbox.payload.RestaurantOrderEventPayload;
 import com.food.ordering.system.kafka.consumer.KafkaConsumer;
 import com.food.ordering.system.kafka.order.avro.model.OrderApprovalStatus;
 import com.food.ordering.system.kafka.producer.KafkaMessageHelper;

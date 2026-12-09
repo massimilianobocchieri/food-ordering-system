@@ -1,4 +1,4 @@
-package com.food.ordering.system.domain.event.payload;
+package com.food.ordering.system.outbox.payload;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;

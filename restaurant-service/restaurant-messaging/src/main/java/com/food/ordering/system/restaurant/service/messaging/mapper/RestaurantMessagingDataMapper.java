@@ -1,15 +1,14 @@
 package com.food.ordering.system.restaurant.service.messaging.mapper;
 
 
-import com.food.ordering.system.domain.event.payload.OrderApprovalEventPayload;
+import com.food.ordering.system.outbox.payload.OrderApprovalEventPayload;
 import com.food.ordering.system.domain.valueobject.ProductId;
 import com.food.ordering.system.domain.valueobject.RestaurantOrderStatus;
 import com.food.ordering.system.kafka.order.avro.model.OrderApprovalStatus;
-import com.food.ordering.system.kafka.order.avro.model.RestaurantApprovalRequestAvroModel;
 import com.food.ordering.system.kafka.order.avro.model.RestaurantApprovalResponseAvroModel;
 import com.food.ordering.system.restaurant.service.domain.dto.RestaurantApprovalRequest;
 import com.food.ordering.system.restaurant.service.domain.entity.Product;
-import com.food.ordering.system.domain.event.payload.RestaurantOrderEventPayload;
+import com.food.ordering.system.outbox.payload.RestaurantOrderEventPayload;
 import debezium.order.restaurant_approval_outbox.Value;
 import org.springframework.stereotype.Component;
 

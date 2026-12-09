@@ -1,8 +1,8 @@
 package com.food.ordering.system.order.service.messaging.mapper;
 
-import com.food.ordering.system.domain.event.payload.OrderApprovalEventPayload;
-import com.food.ordering.system.domain.event.payload.PaymentOrderEventPayload;
-import com.food.ordering.system.domain.event.payload.RestaurantOrderEventPayload;
+import com.food.ordering.system.outbox.payload.OrderApprovalEventPayload;
+import com.food.ordering.system.outbox.payload.PaymentOrderEventPayload;
+import com.food.ordering.system.outbox.payload.RestaurantOrderEventPayload;
 import com.food.ordering.system.domain.valueobject.OrderApprovalStatus;
 import com.food.ordering.system.domain.valueobject.PaymentStatus;
 import com.food.ordering.system.kafka.order.avro.model.CustomerAvroModel;
