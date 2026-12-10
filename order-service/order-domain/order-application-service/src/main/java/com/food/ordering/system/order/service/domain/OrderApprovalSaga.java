@@ -93,7 +93,7 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
                             ));
 
                             paymentOutboxHelper.savePaymentOutboxMessage(
-                                    orderDataMapper.orderCancelledEventToOrderPaymentEventPayload(domainEvent),
+                                    orderDataMapper.orderCancelledEventToOrderPaymentOutboxPayload(domainEvent),
                                     domainEvent.getOrder().getOrderStatus(),
                                     sagaStatus,
                                     OutboxStatus.STARTED,

@@ -5,9 +5,9 @@ import com.food.ordering.system.kafka.order.avro.model.PaymentStatus;
 import com.food.ordering.system.kafka.producer.KafkaMessageHelper;
 import com.food.ordering.system.messaging.DebeziumOp;
 import com.food.ordering.system.order.service.domain.exception.OrderNotFoundException;
-import com.food.ordering.system.domain.event.payload.PaymentOrderEventPayload;
 import com.food.ordering.system.order.service.domain.ports.input.message.listener.payment.PaymentResponseMessageListener;
 import com.food.ordering.system.order.service.messaging.mapper.OrderMessagingDataMapper;
+import com.food.ordering.system.order.service.messaging.payload.PaymentOrderEventPayload;
 import debezium.payment.order_outbox.Envelope;
 import debezium.payment.order_outbox.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -61,14 +61,14 @@ public class PaymentResponseKafkaListener implements KafkaConsumer<Envelope> {
                                 PaymentOrderEventPayload.class);
                 try {
                     if (PaymentStatus.COMPLETED.name().equals(paymentResponseAvroModel.getPaymentStatus())) {
-                        log.info("Processing successful payment for order id: {}", paymentOrderEventPayload.getOrderId());
+                        log.info("Processing successful payment for order id: {}", paymentOrderEventPayload.orderId());
                         paymentResponseMessageListener.paymentCompleted(orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(paymentOrderEventPayload,
                                 paymentResponseAvroModel));
                     } else if (PaymentStatus.CANCELLED.name().equals(paymentResponseAvroModel.getPaymentStatus()) ||
                             PaymentStatus.FAILED.name().equals(paymentResponseAvroModel.getPaymentStatus())) {
                         log.info("Processing unsuccessful payment for order id: {}, with failure messages: {}",
-                                paymentOrderEventPayload.getOrderId(),
-                                String.join(FAILURE_MESSAGE_DELIMITER, paymentOrderEventPayload.getFailureMessages()));
+                                paymentOrderEventPayload.orderId(),
+                                String.join(FAILURE_MESSAGE_DELIMITER, paymentOrderEventPayload.failureMessages()));
                         paymentResponseMessageListener.paymentCancelled(orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(paymentOrderEventPayload,
                                 paymentResponseAvroModel));
                     }
@@ -76,11 +76,11 @@ public class PaymentResponseKafkaListener implements KafkaConsumer<Envelope> {
                     //NO-OP for optimistic lock. This means another thread finished the work on the order aggregate
                     // do not throw error to prevent reading the data from kafka again (kafka on error retries reading again)
                     log.error("Optimistic locking exception in PaymentResponseKafkaListener for order id: {}",
-                            paymentOrderEventPayload.getOrderId());
+                            paymentOrderEventPayload.orderId());
                 } catch (OrderNotFoundException orderNotFoundException) {
                     //NO-OP for OrderNotFoundException.
                     log.error("No order found for order id: {}",
-                            paymentOrderEventPayload.getOrderId());
+                            paymentOrderEventPayload.orderId());
                 } catch (DataAccessException dataAccessException) {
                     SQLException sqlException = (SQLException) dataAccessException.getRootCause();
                     if (sqlException != null &&
@@ -91,7 +91,7 @@ public class PaymentResponseKafkaListener implements KafkaConsumer<Envelope> {
                         //coz of network failure, component crash with no commit
                         log.error("Caught unique constraint exception with sql state: {}" +
                                         "in PaymentResponseKafkaListener for order id: {}",
-                                sqlException.getSQLState(), paymentOrderEventPayload.getOrderId());
+                                sqlException.getSQLState(), paymentOrderEventPayload.orderId());
                 }
             }
 

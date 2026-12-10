@@ -1,15 +1,11 @@
 package com.food.ordering.system.restaurant.service.messaging.mapper;
 
 
-import com.food.ordering.system.domain.event.payload.OrderApprovalEventPayload;
 import com.food.ordering.system.domain.valueobject.ProductId;
 import com.food.ordering.system.domain.valueobject.RestaurantOrderStatus;
-import com.food.ordering.system.kafka.order.avro.model.OrderApprovalStatus;
-import com.food.ordering.system.kafka.order.avro.model.RestaurantApprovalRequestAvroModel;
-import com.food.ordering.system.kafka.order.avro.model.RestaurantApprovalResponseAvroModel;
 import com.food.ordering.system.restaurant.service.domain.dto.RestaurantApprovalRequest;
 import com.food.ordering.system.restaurant.service.domain.entity.Product;
-import com.food.ordering.system.domain.event.payload.RestaurantOrderEventPayload;
+import com.food.ordering.system.restaurant.service.messaging.payload.OrderApprovalEventPayload;
 import debezium.order.restaurant_approval_outbox.Value;
 import org.springframework.stereotype.Component;
 
@@ -26,32 +22,20 @@ public class RestaurantMessagingDataMapper {
         return RestaurantApprovalRequest.builder()
                 .id(restaurantApprovalRequestAvroModel.getId())
                 .sagaId(restaurantApprovalRequestAvroModel.getSagaId())
-                .restaurantId(orderApprovalEventPayload.getRestaurantId())
-                .orderId(orderApprovalEventPayload.getOrderId())
+                .restaurantId(orderApprovalEventPayload.restaurantId())
+                .orderId(orderApprovalEventPayload.orderId())
                 .restaurantOrderStatus(RestaurantOrderStatus.valueOf(orderApprovalEventPayload
-                        .getRestaurantOrderStatus()))
-                .products(orderApprovalEventPayload.getProducts()
+                        .restaurantOrderStatus()))
+                .products(orderApprovalEventPayload.products()
                         .stream().map(avroModel ->
                                 Product.builder()
-                                        .productId(new ProductId(UUID.fromString(avroModel.getId())))
-                                        .quantity(avroModel.getQuantity())
+                                        .productId(new ProductId(UUID.fromString(avroModel.id())))
+                                        .quantity(avroModel.quantity())
                                         .build())
                         .collect(Collectors.toList()))
-                .price(orderApprovalEventPayload.getPrice())
+                .price(orderApprovalEventPayload.price())
                 .createdAt(Instant.parse(restaurantApprovalRequestAvroModel.getCreatedAt()))
                 .build();
     }
 
-    public RestaurantApprovalResponseAvroModel
-    orderEventPayloadToRestaurantApprovalResponseAvroModel(String sagaId, RestaurantOrderEventPayload restaurantOrderEventPayload) {
-        return RestaurantApprovalResponseAvroModel.newBuilder()
-                .setId(UUID.randomUUID())
-                .setSagaId(UUID.fromString(sagaId))
-                .setOrderId(UUID.fromString(restaurantOrderEventPayload.getOrderId()))
-                .setRestaurantId(UUID.fromString(restaurantOrderEventPayload.getRestaurantId()))
-                .setCreatedAt(restaurantOrderEventPayload.getCreatedAt().toInstant())
-                .setOrderApprovalStatus(OrderApprovalStatus.valueOf(restaurantOrderEventPayload.getOrderApprovalStatus()))
-                .setFailureMessages(restaurantOrderEventPayload.getFailureMessages())
-                .build();
-    }
 }

@@ -18,7 +18,7 @@ public class OrderOutboxMessage {
     private ZonedDateTime createdAt;
     private ZonedDateTime processedAt;
     private String type;
-    private String payload;
+    private RestaurantOrderEventPayload payload;
     private OutboxStatus outboxStatus;
     private OrderApprovalStatus approvalStatus;
     private int version;

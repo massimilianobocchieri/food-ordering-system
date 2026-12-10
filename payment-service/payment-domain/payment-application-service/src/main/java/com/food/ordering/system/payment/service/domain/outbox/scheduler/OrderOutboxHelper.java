@@ -1,7 +1,5 @@
 package com.food.ordering.system.payment.service.domain.outbox.scheduler;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.food.ordering.system.domain.valueobject.PaymentStatus;
 import com.food.ordering.system.outbox.OutboxStatus;
 import com.food.ordering.system.payment.service.domain.exception.PaymentDomainException;
@@ -25,12 +23,9 @@ import static com.food.ordering.system.saga.order.SagaConstants.ORDER_SAGA_NAME;
 @Component
 public class OrderOutboxHelper {
     private final OrderOutboxRepository orderOutboxRepository;
-    private final ObjectMapper objectMapper;
 
-    public OrderOutboxHelper(OrderOutboxRepository orderOutboxRepository,
-                             ObjectMapper objectMapper) {
+    public OrderOutboxHelper(OrderOutboxRepository orderOutboxRepository) {
         this.orderOutboxRepository = orderOutboxRepository;
-        this.objectMapper = objectMapper;
     }
 
     @Transactional(readOnly = true)
@@ -64,27 +59,10 @@ public class OrderOutboxHelper {
                 .createdAt(orderEventPayload.getCreatedAt())
                 .processedAt(ZonedDateTime.now(ZoneId.of(UTC)))
                 .type(ORDER_SAGA_NAME)
-                .payload(createPayload(orderEventPayload))
+                .payload(orderEventPayload)
                 .paymentStatus(paymentStatus)
                 .outboxStatus(outboxStatus)
                 .build());
-    }
-
-    @Transactional
-    public void updateOutboxMessage(OrderOutboxMessage orderOutboxMessage, OutboxStatus outboxStatus) {
-        orderOutboxMessage.setOutboxStatus(outboxStatus);
-        save(orderOutboxMessage);
-        log.info("Order outbox table status is updated as: {}", outboxStatus.name());
-
-    }
-
-    private String createPayload(OrderEventPayload orderEventPayload) {
-        try {
-            return objectMapper.writeValueAsString(orderEventPayload);
-        } catch (JsonProcessingException e) {
-            log.error("Could not create OrderEventPayload json!", e);
-            throw new PaymentDomainException("Could not create OrderEventPayload json!", e);
-        }
     }
 
     private void save(OrderOutboxMessage orderOutboxMessage) {

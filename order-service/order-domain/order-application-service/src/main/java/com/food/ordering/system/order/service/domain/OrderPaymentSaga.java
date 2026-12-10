@@ -64,7 +64,7 @@ public class OrderPaymentSaga implements SagaStep<PaymentResponse> {
                                     sagaStatus));
 
                             approvalOutboxHelper.saveApprovalOutboxMessage(
-                                    orderDataMapper.orderPaidEventToOrderApprovalEventPayload(domainEvent),
+                                    orderDataMapper.orderPaidEventToOrderApprovalOutboxPayload(domainEvent),
                                     domainEvent.getOrder().getOrderStatus(),
                                     sagaStatus,
                                     OutboxStatus.STARTED,

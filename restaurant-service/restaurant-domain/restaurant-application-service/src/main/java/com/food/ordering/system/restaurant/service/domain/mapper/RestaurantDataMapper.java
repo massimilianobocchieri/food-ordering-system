@@ -9,7 +9,7 @@ import com.food.ordering.system.restaurant.service.domain.entity.OrderDetail;
 import com.food.ordering.system.restaurant.service.domain.entity.Product;
 import com.food.ordering.system.restaurant.service.domain.entity.Restaurant;
 import com.food.ordering.system.restaurant.service.domain.event.OrderApprovalEvent;
-import com.food.ordering.system.domain.event.payload.RestaurantOrderEventPayload;
+import com.food.ordering.system.restaurant.service.domain.outbox.model.RestaurantOrderEventPayload;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
@@ -36,12 +36,11 @@ public class RestaurantDataMapper {
                 .build();
     }
 
-    public RestaurantOrderEventPayload
-    orderApprovalEventToOrderEventPayload(OrderApprovalEvent orderApprovalEvent) {
+    public RestaurantOrderEventPayload orderApprovalEventToOrderEventPayload(OrderApprovalEvent orderApprovalEvent) {
         return RestaurantOrderEventPayload.builder()
-                .orderId(orderApprovalEvent.getOrderApproval().getOrderId().getValue().toString())
-                .restaurantId(orderApprovalEvent.getRestaurantId().getValue().toString())
-                .orderApprovalStatus(orderApprovalEvent.getOrderApproval().getApprovalStatus().name())
+                .orderId(orderApprovalEvent.getOrderApproval().getOrderId())
+                .restaurantId(orderApprovalEvent.getRestaurantId())
+                .orderApprovalStatus(orderApprovalEvent.getOrderApproval().getApprovalStatus())
                 .createdAt(orderApprovalEvent.getCreatedAt())
                 .failureMessages(orderApprovalEvent.getFailureMessages())
                 .build();

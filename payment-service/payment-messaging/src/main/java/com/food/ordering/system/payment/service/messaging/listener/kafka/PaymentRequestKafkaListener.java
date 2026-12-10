@@ -1,6 +1,5 @@
 package com.food.ordering.system.payment.service.messaging.listener.kafka;
 
-import com.food.ordering.system.domain.event.payload.OrderPaymentEventPayload;
 import com.food.ordering.system.kafka.consumer.KafkaSingleItemConsumer;
 import com.food.ordering.system.kafka.order.avro.model.PaymentOrderStatus;
 import com.food.ordering.system.kafka.producer.KafkaMessageHelper;
@@ -10,6 +9,7 @@ import com.food.ordering.system.payment.service.domain.exception.PaymentApplicat
 import com.food.ordering.system.payment.service.domain.exception.PaymentNotFoundException;
 import com.food.ordering.system.payment.service.domain.ports.input.message.listener.PaymentRequestMessageListener;
 import com.food.ordering.system.payment.service.messaging.mapper.PaymentMessagingDataMapper;
+import com.food.ordering.system.payment.service.messaging.payload.OrderPaymentEventPayload;
 import debezium.order.payment_outbox.Envelope;
 import debezium.order.payment_outbox.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -60,12 +60,12 @@ public class PaymentRequestKafkaListener implements KafkaSingleItemConsumer<Enve
             try {
                 PaymentRequest paymentRequest = paymentMessagingDataMapper.paymentRequestAvroModelToPaymentRequest(orderPaymentEventPayload,
                         paymentRequestAvroModel);
-                if (PaymentOrderStatus.PENDING.name().equals(orderPaymentEventPayload.getPaymentOrderStatus())) {
-                    log.info("Processing payment for order: {}", orderPaymentEventPayload.getOrderId());
+                if (PaymentOrderStatus.PENDING.name().equals(orderPaymentEventPayload.paymentOrderStatus())) {
+                    log.info("Processing payment for order: {}", orderPaymentEventPayload.orderId());
                     paymentRequestMessageListener.completePayment(
                             paymentRequest);
-                } else if (PaymentOrderStatus.CANCELLED.name().equals(orderPaymentEventPayload.getPaymentOrderStatus())) {
-                    log.info("Cancelling payment for order: {}", orderPaymentEventPayload.getOrderId());
+                } else if (PaymentOrderStatus.CANCELLED.name().equals(orderPaymentEventPayload.paymentOrderStatus())) {
+                    log.info("Cancelling payment for order: {}", orderPaymentEventPayload.orderId());
                     paymentRequestMessageListener.cancelPayment(paymentRequest);
                 }
             } catch (DataAccessException e) {
@@ -76,13 +76,13 @@ public class PaymentRequestKafkaListener implements KafkaSingleItemConsumer<Enve
                     //NO-OP unique constraint exception
                     log.error("Caught unique constraint exception with sql state: {}" +
                                     "in PaymentRequestKafkaListener for order id: {}",
-                            sqlException.getSQLState(), orderPaymentEventPayload.getOrderId());
+                            sqlException.getSQLState(), orderPaymentEventPayload.orderId());
                 else
                     throw new PaymentApplicationServiceException("Throwing DataAccessException in " +
                             "PaymentRequestKafkaListener: " + e.getMessage(), e);
             } catch (PaymentNotFoundException e) {
                 //NO-OP PaymentNotFoundException
-                log.error("No payment found for order id: {}", orderPaymentEventPayload.getOrderId());
+                log.error("No payment found for order id: {}", orderPaymentEventPayload.orderId());
             } catch (Exception e) {
                 throw new PaymentApplicationServiceException("Throwing Unexpected Exception in " +
                         "PaymentRequestKafkaListener: " + e.getMessage(), e);

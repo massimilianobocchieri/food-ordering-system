@@ -2,7 +2,7 @@ package com.food.ordering.system.kafka.producer;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
+import com.food.ordering.system.kafka.producer.exception.KafkaProducerException;
 import com.food.ordering.system.outbox.OutboxStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.RecordMetadata;
@@ -25,17 +25,17 @@ public class KafkaMessageHelper {
         try {
             return objectMapper.readValue(payload, outputType);
         } catch (JsonProcessingException e) {
-            log.error("Could not read {}} object!", outputType.getSimpleName(), e);
-            //@TODO (post-course) an OrderDomainException in the messaging adapter smells, reassess with a proper one
-            throw new OrderDomainException("Could not read " +
-                    outputType + " object!", e);
+            log.error("Could not read {} object!", outputType.getSimpleName(), e);
+            throw new KafkaProducerException("Could not read " + outputType.getSimpleName() + " object!", e);
         }
     }
 
     public <T, U> BiConsumer<SendResult<String, T>, Throwable>
     getKafkaCallback(String responseTopicName,
                      T avroModel,
-                     U outboxMessage, BiConsumer<U, OutboxStatus> outboxCallback, String orderId,
+                     U outboxMessage,
+                     BiConsumer<U, OutboxStatus> outboxCallback,
+                     String orderId,
                      String avroModelName) {
         return (result, ex) -> {
             if (ex == null) {
@@ -50,7 +50,7 @@ public class KafkaMessageHelper {
                 );
                 outboxCallback.accept(outboxMessage, OutboxStatus.COMPLETED);
             } else {
-                log.error("Error while sending {} with message {} and outbox typpe: {} to topic {}",
+                log.error("Error while sending {} with message {} and outbox type: {} to topic {}",
                         avroModelName,
                         outboxMessage.getClass().getSimpleName(),
                         avroModel,

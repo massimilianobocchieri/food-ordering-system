@@ -25,12 +25,12 @@ public class PaymentDataMapper {
     public OrderEventPayload paymentEventToOrderEventPayload(PaymentEvent paymentEvent) {
         Payment payment = paymentEvent.getPayment();
         return OrderEventPayload.builder()
-                .paymentId(payment.getId().getValue().toString())
-                .customerId(payment.getCustomerId().getValue().toString())
-                .orderId(payment.getOrderId().getValue().toString())
-                .price(payment.getPrice().getAmount())
+                .paymentId(payment.getId())
+                .customerId(payment.getCustomerId())
+                .orderId(payment.getOrderId())
+                .price(payment.getPrice())
                 .createdAt(paymentEvent.getCreatedAt())
-                .paymentStatus(payment.getPaymentStatus().name())
+                .paymentStatus(payment.getPaymentStatus())
                 .failureMessages(paymentEvent.getFailureMessages())
                 .build();
     }

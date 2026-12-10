@@ -1,12 +1,10 @@
 package com.food.ordering.system.restaurant.service.domain.outbox.scheduler;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.food.ordering.system.domain.valueobject.OrderApprovalStatus;
 import com.food.ordering.system.outbox.OutboxStatus;
 import com.food.ordering.system.restaurant.service.domain.exception.RestaurantDomainException;
-import com.food.ordering.system.domain.event.payload.RestaurantOrderEventPayload;
 import com.food.ordering.system.restaurant.service.domain.outbox.model.OrderOutboxMessage;
+import com.food.ordering.system.restaurant.service.domain.outbox.model.RestaurantOrderEventPayload;
 import com.food.ordering.system.restaurant.service.domain.ports.output.repository.OrderOutboxRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,18 +24,14 @@ import static com.food.ordering.system.saga.order.SagaConstants.ORDER_SAGA_NAME;
 public class OrderOutboxHelper {
 
     private final OrderOutboxRepository orderOutboxRepository;
-    private final ObjectMapper objectMapper;
 
-    public OrderOutboxHelper(OrderOutboxRepository orderOutboxRepository,
-                             ObjectMapper objectMapper) {
+    public OrderOutboxHelper(OrderOutboxRepository orderOutboxRepository) {
         this.orderOutboxRepository = orderOutboxRepository;
-        this.objectMapper = objectMapper;
     }
 
     @Transactional(readOnly = true)
     public Optional<OrderOutboxMessage> getCompletedOrderOutboxMessageBySagaIdAndOutboxStatus(UUID sagaId,
-                                                                                              OutboxStatus
-                                                                                                      outboxStatus) {
+                                                                                              OutboxStatus outboxStatus) {
         return orderOutboxRepository.findByTypeAndSagaIdAndOutboxStatus(ORDER_SAGA_NAME, sagaId, outboxStatus);
     }
 
@@ -62,7 +56,7 @@ public class OrderOutboxHelper {
                 .createdAt(restaurantOrderEventPayload.getCreatedAt())
                 .processedAt(ZonedDateTime.now(ZoneId.of(UTC)))
                 .type(ORDER_SAGA_NAME)
-                .payload(createPayload(restaurantOrderEventPayload))
+                .payload(restaurantOrderEventPayload)
                 .approvalStatus(approvalStatus)
                 .outboxStatus(outboxStatus)
                 .build());
@@ -81,15 +75,6 @@ public class OrderOutboxHelper {
             throw new RestaurantDomainException("Could not save OrderOutboxMessage!");
         }
         log.info("OrderOutboxMessage saved with id: {}", orderPaymentOutboxMessage.getId());
-    }
-
-    private String createPayload(RestaurantOrderEventPayload restaurantOrderEventPayload) {
-        try {
-            return objectMapper.writeValueAsString(restaurantOrderEventPayload);
-        } catch (JsonProcessingException e) {
-            log.error("Could not create RestaurantOrderEventPayload json!", e);
-            throw new RestaurantDomainException("Could not create RestaurantOrderEventPayload json!", e);
-        }
     }
 
 }

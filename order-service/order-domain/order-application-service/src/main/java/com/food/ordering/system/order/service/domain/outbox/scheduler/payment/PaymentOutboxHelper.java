@@ -1,11 +1,9 @@
 package com.food.ordering.system.order.service.domain.outbox.scheduler.payment;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.food.ordering.system.domain.valueobject.OrderStatus;
 import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
-import com.food.ordering.system.domain.event.payload.OrderPaymentEventPayload;
 import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxMessage;
+import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxPayload;
 import com.food.ordering.system.order.service.domain.ports.output.repository.PaymentOutboxRepository;
 import com.food.ordering.system.outbox.OutboxStatus;
 import com.food.ordering.system.saga.SagaStatus;
@@ -24,12 +22,9 @@ import static com.food.ordering.system.saga.order.SagaConstants.ORDER_SAGA_NAME;
 public class PaymentOutboxHelper {
 
     private final PaymentOutboxRepository paymentOutboxRepository;
-    private final ObjectMapper objectMapper;
 
-    public PaymentOutboxHelper(PaymentOutboxRepository paymentOutboxRepository,
-                               ObjectMapper objectMapper) {
+    public PaymentOutboxHelper(PaymentOutboxRepository paymentOutboxRepository) {
         this.paymentOutboxRepository = paymentOutboxRepository;
-        this.objectMapper = objectMapper;
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +56,7 @@ public class PaymentOutboxHelper {
     }
 
     @Transactional
-    public void savePaymentOutboxMessage(OrderPaymentEventPayload paymentEventPayload,
+    public void savePaymentOutboxMessage(OrderPaymentOutboxPayload orderPaymentOutboxPayload,
                                          OrderStatus orderStatus,
                                          SagaStatus sagaStatus,
                                          OutboxStatus outboxStatus,
@@ -69,9 +64,9 @@ public class PaymentOutboxHelper {
         save(OrderPaymentOutboxMessage.builder()
                 .id(UUID.randomUUID())
                 .sagaId(sagaId)
-                .createdAt(paymentEventPayload.getCreatedAt())
+                .createdAt(orderPaymentOutboxPayload.createdAt())
                 .type(ORDER_SAGA_NAME)
-                .payload(createPayload(paymentEventPayload))
+                .payload(orderPaymentOutboxPayload)
                 .orderStatus(orderStatus)
                 .sagaStatus(sagaStatus)
                 .outboxStatus(outboxStatus)
@@ -83,16 +78,4 @@ public class PaymentOutboxHelper {
         paymentOutboxRepository.deleteByTypeAndOutboxStatusAndSagaStatus(ORDER_SAGA_NAME, outboxStatus, sagaStatus);
     }
 
-    private String createPayload(OrderPaymentEventPayload paymentEventPayload) {
-        try {
-            return objectMapper.writeValueAsString(paymentEventPayload);
-        } catch (JsonProcessingException e) {
-            log.error("Coud not create OrderPaymentEventPayload object for order id: {}",
-                    paymentEventPayload.getOrderId(),
-                    e);
-            throw new OrderDomainException("Coud not create OrderPaymentEventPayload object for order id: " +
-                    paymentEventPayload.getOrderId(),
-                    e);
-        }
-    }
 }
