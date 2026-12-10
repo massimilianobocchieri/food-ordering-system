@@ -1,6 +1,5 @@
 package com.food.ordering.system.order.service.messaging.listener.kafka;
 
-import com.food.ordering.system.outbox.payload.RestaurantOrderEventPayload;
 import com.food.ordering.system.kafka.consumer.KafkaConsumer;
 import com.food.ordering.system.kafka.order.avro.model.OrderApprovalStatus;
 import com.food.ordering.system.kafka.producer.KafkaMessageHelper;
@@ -8,6 +7,7 @@ import com.food.ordering.system.messaging.DebeziumOp;
 import com.food.ordering.system.order.service.domain.exception.OrderNotFoundException;
 import com.food.ordering.system.order.service.domain.ports.input.message.listener.restaurantapproval.RestaurantApprovalResponseMessageListener;
 import com.food.ordering.system.order.service.messaging.mapper.OrderMessagingDataMapper;
+import com.food.ordering.system.order.service.messaging.payload.RestaurantOrderEventPayload;
 import debezium.restaurant.order_outbox.Envelope;
 import debezium.restaurant.order_outbox.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -61,15 +61,15 @@ public class RestaurantApprovalResponseKafkaListener implements KafkaConsumer<En
                         .getOrderEventPayload(restaurantApprovalResponseAvroModel.getPayload(),
                                 RestaurantOrderEventPayload.class);
                 try {
-                    if (OrderApprovalStatus.APPROVED.name().equals(restaurantOrderEventPayload.getOrderApprovalStatus())) {
-                        log.info("Processing approved for order id: {}", restaurantOrderEventPayload.getOrderId());
+                    if (OrderApprovalStatus.APPROVED.name().equals(restaurantOrderEventPayload.orderApprovalStatus())) {
+                        log.info("Processing approved for order id: {}", restaurantOrderEventPayload.orderId());
                         restaurantApprovalResponseMessageListener.orderApproved(orderMessagingDataMapper
                                 .restaurantApprovalResponseAvroModelToRestaurantApprovalResponse(restaurantOrderEventPayload,
                                         restaurantApprovalResponseAvroModel));
-                    } else if (OrderApprovalStatus.REJECTED.name().equals(restaurantOrderEventPayload.getOrderApprovalStatus())) {
+                    } else if (OrderApprovalStatus.REJECTED.name().equals(restaurantOrderEventPayload.orderApprovalStatus())) {
                         log.info("Processing rejected for order id: {}, with failure messages: {}:",
-                                restaurantOrderEventPayload.getOrderId(),
-                                String.join(FAILURE_MESSAGE_DELIMITER, restaurantOrderEventPayload.getFailureMessages()));
+                                restaurantOrderEventPayload.orderId(),
+                                String.join(FAILURE_MESSAGE_DELIMITER, restaurantOrderEventPayload.failureMessages()));
                         restaurantApprovalResponseMessageListener.orderRejected(orderMessagingDataMapper
                                 .restaurantApprovalResponseAvroModelToRestaurantApprovalResponse(restaurantOrderEventPayload,
                                         restaurantApprovalResponseAvroModel));
@@ -77,11 +77,11 @@ public class RestaurantApprovalResponseKafkaListener implements KafkaConsumer<En
                 } catch (OptimisticLockingFailureException optimisticLockingFailureException) {
                     //NO-OP for optimistic lock. This means another thread finished the work, do not throw error to prevent reading the data from kafka again (kafka on error retries reading again)
                     log.error("Optimistic locking exception in RestaurantApprovalResponseKafkaListener for order id: {}",
-                            restaurantOrderEventPayload.getOrderId());
+                            restaurantOrderEventPayload.orderId());
                 } catch (OrderNotFoundException orderNotFoundException) {
                     //NO-OP for OrderNotFoundException.
                     log.error("No order found for order id: {}",
-                            restaurantOrderEventPayload.getOrderId());
+                            restaurantOrderEventPayload.orderId());
                 } catch (DataAccessException dataAccessException) {
                     SQLException sqlException = (SQLException) dataAccessException.getRootCause();
                     if (sqlException != null &&
@@ -92,7 +92,7 @@ public class RestaurantApprovalResponseKafkaListener implements KafkaConsumer<En
                         //coz of network failure, component crash with no commit
                         log.error("Caught unique constraint exception with sql state: {}" +
                                         "in PaymentResponseKafkaListener for order id: {}",
-                                sqlException.getSQLState(), restaurantOrderEventPayload.getOrderId());
+                                sqlException.getSQLState(), restaurantOrderEventPayload.orderId());
                 }
             }
         });

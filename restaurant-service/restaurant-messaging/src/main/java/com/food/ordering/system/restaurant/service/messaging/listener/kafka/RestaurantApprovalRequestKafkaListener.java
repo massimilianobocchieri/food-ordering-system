@@ -1,6 +1,5 @@
 package com.food.ordering.system.restaurant.service.messaging.listener.kafka;
 
-import com.food.ordering.system.outbox.payload.OrderApprovalEventPayload;
 import com.food.ordering.system.kafka.consumer.KafkaConsumer;
 import com.food.ordering.system.kafka.producer.KafkaMessageHelper;
 import com.food.ordering.system.messaging.DebeziumOp;
@@ -8,6 +7,7 @@ import com.food.ordering.system.restaurant.service.domain.exception.RestaurantAp
 import com.food.ordering.system.restaurant.service.domain.exception.RestaurantNotFoundException;
 import com.food.ordering.system.restaurant.service.domain.ports.input.message.listener.RestaurantApprovalRequestMessageListener;
 import com.food.ordering.system.restaurant.service.messaging.mapper.RestaurantMessagingDataMapper;
+import com.food.ordering.system.restaurant.service.messaging.payload.OrderApprovalEventPayload;
 import debezium.order.restaurant_approval_outbox.Envelope;
 import debezium.order.restaurant_approval_outbox.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +57,7 @@ public class RestaurantApprovalRequestKafkaListener implements KafkaConsumer<Env
                         .getOrderEventPayload(restaurantApprovalRequestAvroModel.getPayload(),
                                 OrderApprovalEventPayload.class);
                 try {
-                    log.info("Processing order approval for order id: {}", orderApprovalEventPayload.getOrderId());
+                    log.info("Processing order approval for order id: {}", orderApprovalEventPayload.orderId());
                     restaurantApprovalRequestMessageListener.approveOrder(restaurantMessagingDataMapper.
                             restaurantApprovalRequestAvroModelToRestaurantApproval(orderApprovalEventPayload,
                                     restaurantApprovalRequestAvroModel));
@@ -67,7 +67,7 @@ public class RestaurantApprovalRequestKafkaListener implements KafkaConsumer<Env
                         //NO-OP for unique constraint exception
                         log.error("Caught unique constraint exception with sql state: {} " +
                                         "in RestaurantApprovalRequestKafkaListener for order id: {}",
-                                sqlException.getSQLState(), orderApprovalEventPayload.getOrderId());
+                                sqlException.getSQLState(), orderApprovalEventPayload.orderId());
                     } else {
                         throw new RestaurantApplicationServiceException("Throwing DataAccessException in " +
                                 " RestaurantApprovalRequestKafkaListener: " + e.getMessage(), e);
@@ -75,8 +75,8 @@ public class RestaurantApprovalRequestKafkaListener implements KafkaConsumer<Env
                 } catch (RestaurantNotFoundException e) {
                     //NO-OP for RestaurantNotFoundException
                     log.error("No restaurant found for restaurant id: {}, and order id: {}",
-                            orderApprovalEventPayload.getRestaurantId(),
-                            orderApprovalEventPayload.getOrderId());
+                            orderApprovalEventPayload.restaurantId(),
+                            orderApprovalEventPayload.orderId());
                 }
             }
         });
