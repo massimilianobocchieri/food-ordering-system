@@ -106,12 +106,13 @@ The build separates fast, isolated unit tests from container-backed integration 
 
 ## Architectural Reflections & Roadmap
 
-Beyond the current implementation, the following architectural improvements have been identified for future iterations:
+Architectural improvements identified and progressively addressed beyond the baseline implementation:
 
-- **Strict Dependency Inversion on Outbox:** Decouple `application-service` modules from `infrastructure` abstractions by moving outbox scheduling and persistence contracts strictly behind output ports.
-- **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
-- **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
-- **Clean Exception Boundaries:** Replace domain exceptions leaking into messaging adapters (`KafkaMessageHelper`) with dedicated infrastructure/messaging exception types.
-- **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
-- **Expanded Domain Test Coverage:** Increase unit and slice test coverage across `application-service` layers to explicitly document and enforce domain invariants.
-- **Kubernetes & Helm Consolidation:** Bring the local and GKE Kubernetes manifests and Helm charts directly into this repository alongside CI/CD automation.
+- [x] **Clean Exception Boundaries:** Decoupled `infrastructure/kafka/kafka-producer` from `order-domain-core` by replacing `OrderDomainException` in `KafkaMessageHelper` with `KafkaProducerException` (preserving root causes) and isolating `OutboxDataAccessException` per service data-access module.
+- [x] **Outbox Payload & Serialization Isolation:** Eliminated shared Jackson-annotated DTOs (`com.food.ordering.system.outbox.payload`) from `infrastructure/outbox` and `*-application-service` modules; moved JSON serialization/deserialization (`snake_case` records) exclusively into `*-dataaccess` and `*-messaging` adapters with unit test coverage.
+- [ ] **Full Dependency Inversion on Outbox Contracts:** Decouple `application-service` modules from the remaining `infrastructure/outbox` abstractions (`OutboxStatus`, `OutboxScheduler`) by moving scheduling and outbox status contracts behind domain output ports.
+- [ ] **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
+- [ ] **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
+- [ ] **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
+- [ ] **Expanded Domain Test Coverage:** Increase unit and slice test coverage across `application-service` layers to explicitly document and enforce domain invariants.
+- [ ] **Kubernetes & Helm Consolidation:** Bring the local and GKE Kubernetes manifests and Helm charts directly into this repository alongside CI/CD automation.
