@@ -1,11 +1,14 @@
 package com.food.ordering.system.payment.service.domain.outbox.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.food.ordering.system.domain.valueobject.CustomerId;
+import com.food.ordering.system.domain.valueobject.Money;
+import com.food.ordering.system.domain.valueobject.OrderId;
+import com.food.ordering.system.domain.valueobject.PaymentStatus;
+import com.food.ordering.system.payment.service.domain.valueobject.PaymentId;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
-import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -14,18 +17,11 @@ import java.util.List;
 @AllArgsConstructor
 public class OrderEventPayload {
 
-    @JsonProperty
-    private String paymentId;
-    @JsonProperty
-    private String customerId;
-    @JsonProperty
-    private String orderId;
-    @JsonProperty
-    private BigDecimal price;
-    @JsonProperty
+    private PaymentId paymentId;
+    private CustomerId customerId;
+    private OrderId orderId;
+    private Money price;
     private ZonedDateTime createdAt;
-    @JsonProperty
-    private String paymentStatus;
-    @JsonProperty
+    private PaymentStatus paymentStatus;
     private List<String> failureMessages;
 }
