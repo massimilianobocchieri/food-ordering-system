@@ -19,7 +19,7 @@ public class OrderApprovalOutboxMessage {
     private ZonedDateTime createdAt;
     private ZonedDateTime processedAt;
     private String type;
-    private String payload;
+    private OrderApprovalOutboxPayload payload;
     private SagaStatus sagaStatus;
     private OrderStatus orderStatus;
     private OutboxStatus outboxStatus;

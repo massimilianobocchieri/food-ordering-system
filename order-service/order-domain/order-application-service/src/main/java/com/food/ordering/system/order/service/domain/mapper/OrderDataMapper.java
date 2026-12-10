@@ -10,9 +10,9 @@ import com.food.ordering.system.order.service.domain.entity.*;
 import com.food.ordering.system.order.service.domain.event.OrderCancelledEvent;
 import com.food.ordering.system.order.service.domain.event.OrderCreatedEvent;
 import com.food.ordering.system.order.service.domain.event.OrderPaidEvent;
-import com.food.ordering.system.outbox.payload.OrderApprovalEventPayload;
-import com.food.ordering.system.outbox.payload.OrderApprovalEventProduct;
-import com.food.ordering.system.outbox.payload.OrderPaymentEventPayload;
+import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxPayload;
+import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxProduct;
+import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxPayload;
 import com.food.ordering.system.order.service.domain.valueobject.StreetAddress;
 import org.springframework.stereotype.Component;
 
@@ -57,39 +57,38 @@ public class OrderDataMapper {
                 .build();
     }
 
-    public OrderPaymentEventPayload orderCreatedEventToOrderPaymentEventPayload(OrderCreatedEvent orderCreatedEvent) {
+    public OrderPaymentOutboxPayload orderCreatedEventToOrderPaymentOutboxPayload(OrderCreatedEvent orderCreatedEvent) {
         Order order = orderCreatedEvent.getOrder();
-        return OrderPaymentEventPayload.builder()
-                .customerId(order.getCustomerId().getValue().toString())
-                .orderId(order.getId().getValue().toString())
-                .price(order.getPrice().getAmount())
-                .createdAt(orderCreatedEvent.getCreatedAt())
-                .paymentOrderStatus(PaymentOrderStatus.PENDING.name())
-                .build();
+        return new OrderPaymentOutboxPayload(
+                order.getId(),
+                order.getCustomerId(),
+                order.getPrice(),
+                orderCreatedEvent.getCreatedAt(),
+                PaymentOrderStatus.PENDING
+        );
     }
 
-    public OrderApprovalEventPayload orderPaidEventToOrderApprovalEventPayload(OrderPaidEvent orderPaidEvent) {
-        Order order = orderPaidEvent.getOrder();
-
-        return OrderApprovalEventPayload.builder()
-                .orderId(order.getId().getValue().toString())
-                .restaurantId(order.getRestaurantId().getValue().toString())
-                .restaurantOrderStatus(RestaurantOrderStatus.PAID.name())
-                .products(buildOrderApprovalEventsProducts(order.getItems()))
-                .price(order.getPrice().getAmount())
-                .createdAt(orderPaidEvent.getCreatedAt())
-                .build();
-    }
-
-    public OrderPaymentEventPayload orderCancelledEventToOrderPaymentEventPayload(OrderCancelledEvent orderCancelledEvent) {
+    public OrderPaymentOutboxPayload orderCancelledEventToOrderPaymentOutboxPayload(OrderCancelledEvent orderCancelledEvent) {
         Order eventOrder = orderCancelledEvent.getOrder();
-        return OrderPaymentEventPayload.builder()
-                .customerId(eventOrder.getCustomerId().getValue().toString())
-                .orderId(eventOrder.getId().getValue().toString())
-                .price(eventOrder.getPrice().getAmount())
-                .createdAt(orderCancelledEvent.getCreatedAt())
-                .paymentOrderStatus(PaymentOrderStatus.CANCELLED.name())
-                .build();
+        return new OrderPaymentOutboxPayload(
+                eventOrder.getId(),
+                eventOrder.getCustomerId(),
+                eventOrder.getPrice(),
+                orderCancelledEvent.getCreatedAt(),
+                PaymentOrderStatus.CANCELLED
+        );
+    }
+
+    public OrderApprovalOutboxPayload orderPaidEventToOrderApprovalOutboxPayload(OrderPaidEvent orderPaidEvent) {
+        Order order = orderPaidEvent.getOrder();
+        return new OrderApprovalOutboxPayload(
+                order.getId(),
+                order.getRestaurantId(),
+                order.getPrice(),
+                orderPaidEvent.getCreatedAt(),
+                RestaurantOrderStatus.PAID,
+                buildOrderApprovalOutboxProducts(order.getItems())
+        );
     }
 
     public Customer customerModelToCustomer(CustomerModel customerModel) {
@@ -101,13 +100,12 @@ public class OrderDataMapper {
         );
     }
 
-    private static List<OrderApprovalEventProduct> buildOrderApprovalEventsProducts(List<OrderItem> orderItems) {
+    private static List<OrderApprovalOutboxProduct> buildOrderApprovalOutboxProducts(List<OrderItem> orderItems) {
         return orderItems.stream()
-                .map(orderItem -> OrderApprovalEventProduct.builder()
-                        .id(orderItem.getProduct().getId().getValue().toString())
-                        .quantity(orderItem.getQuantity())
-                        .build())
-                .collect(Collectors.toList());
+                .map(orderItem -> new OrderApprovalOutboxProduct(
+                        orderItem.getProduct().getId(),
+                        orderItem.getQuantity()))
+                .toList();
     }
 
     private List<OrderItem> orderItemsToOrderItemEntities(

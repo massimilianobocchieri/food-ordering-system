@@ -1,7 +1,5 @@
 package com.food.ordering.system.order.service.domain;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.food.ordering.system.domain.valueobject.*;
 import com.food.ordering.system.order.service.domain.dto.create.CreateOrderCommand;
 import com.food.ordering.system.order.service.domain.dto.create.CreateOrderResponse;
@@ -13,8 +11,8 @@ import com.food.ordering.system.order.service.domain.entity.Product;
 import com.food.ordering.system.order.service.domain.entity.Restaurant;
 import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
 import com.food.ordering.system.order.service.domain.mapper.OrderDataMapper;
-import com.food.ordering.system.outbox.payload.OrderPaymentEventPayload;
 import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxMessage;
+import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxPayload;
 import com.food.ordering.system.order.service.domain.ports.input.service.OrderApplicationService;
 import com.food.ordering.system.order.service.domain.ports.output.ai.order.noteinterpreter.OrderNoteInterpreter;
 import com.food.ordering.system.order.service.domain.ports.output.repository.CustomerRepository;
@@ -30,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -58,8 +57,6 @@ class OrderApplicationServiceUseCaseTest {
     private OrderNoteInterpreter orderNoteInterpreter;
     @Autowired
     private PaymentOutboxRepository paymentOutboxRepository;
-    @Autowired
-    private ObjectMapper objectMapper;
 
     private CreateOrderCommand createOrderCommand;
     private CreateOrderCommand createOrderCommandWrongPrice;
@@ -228,33 +225,25 @@ class OrderApplicationServiceUseCaseTest {
 
 
     private OrderPaymentOutboxMessage getOrderPaymentOutBoxMessage() {
-        OrderPaymentEventPayload orderPaymentEventPayload = OrderPaymentEventPayload.builder()
-                .orderId(ORDER_ID.toString())
-                .customerId(CUSTOMER_ID.toString())
-                .price(PRICE)
-                .createdAt(ZonedDateTime.now())
-                .paymentOrderStatus(PaymentOrderStatus.PENDING.name())
-                .build();
+        OrderPaymentOutboxPayload paymentPayload = new OrderPaymentOutboxPayload(
+                new OrderId(ORDER_ID),
+                new CustomerId(CUSTOMER_ID),
+                new Money(PRICE),
+                ZonedDateTime.now(ZoneId.of("UTC")),
+                PaymentOrderStatus.PENDING
+        );
 
         return OrderPaymentOutboxMessage.builder()
                 .id(UUID.randomUUID())
                 .sagaId(SAGA_ID)
                 .createdAt(ZonedDateTime.now())
                 .type(ORDER_SAGA_NAME)
-                .payload(createPayload(orderPaymentEventPayload))
+                .payload(paymentPayload)
                 .orderStatus(OrderStatus.PENDING)
                 .sagaStatus(SagaStatus.STARTED)
                 .outboxStatus(OutboxStatus.STARTED)
                 .version(0)
                 .build();
-    }
-
-    private String createPayload(OrderPaymentEventPayload orderPaymentEventPayload) {
-        try {
-            return objectMapper.writeValueAsString(orderPaymentEventPayload);
-        } catch (JsonProcessingException e) {
-            throw new OrderDomainException("Cannot create OrderPaymentEventPayload object!");
-        }
     }
 
 }

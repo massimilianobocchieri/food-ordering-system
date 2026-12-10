@@ -50,7 +50,7 @@ public class OrderCreateCommandHandler {
     private void savePaymentRequestToOutBox(OrderCreatedEvent orderCreatedEvent) {
         OrderStatus orderStatus = orderCreatedEvent.getOrder().getOrderStatus();
         paymentOutboxHelper.savePaymentOutboxMessage(orderDataMapper
-                        .orderCreatedEventToOrderPaymentEventPayload(orderCreatedEvent),
+                        .orderCreatedEventToOrderPaymentOutboxPayload(orderCreatedEvent),
                 orderStatus,
                 orderSagaHelper.orderStatusToSagaStatus(orderStatus),
                 OutboxStatus.STARTED,

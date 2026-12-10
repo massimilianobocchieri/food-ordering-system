@@ -1,6 +1,5 @@
 package com.food.ordering.system.order.service.domain.outbox.scheduler.payment;
 
-import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxMessage;
 import com.food.ordering.system.outbox.OutboxScheduler;
 import com.food.ordering.system.outbox.OutboxStatus;
 import com.food.ordering.system.saga.SagaStatus;
@@ -34,7 +33,7 @@ public class PaymentOutboxCleanerScheduler implements OutboxScheduler {
                 .ifPresent(outboxMessages -> {
                     log.info("Received {} OrderPaymentOutboxMessage for clean-up. The payload: {}", outboxMessages.size(),
                             outboxMessages.stream()
-                                    .map(OrderPaymentOutboxMessage::getPayload)
+                                    .map(outboxMessage -> outboxMessage.getPayload().toString())
                                     .collect(Collectors.joining("\n")));
                     //TODO Possible optimization: add the processed messages to an archive table to be analyzed in the future before deleting
                     paymentOutboxHelper.deletePaymentOutboxMessageByOutboxStatusAndSagaStatus(OutboxStatus.COMPLETED,
