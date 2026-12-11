@@ -1,4 +1,4 @@
-package com.food.ordering.system.saga.order;
+package com.food.ordering.system.domain.saga;
 
 public final class SagaConstants {
 

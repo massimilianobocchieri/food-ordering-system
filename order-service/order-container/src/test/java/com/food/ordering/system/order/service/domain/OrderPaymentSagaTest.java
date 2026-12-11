@@ -4,7 +4,7 @@ package com.food.ordering.system.order.service.domain;
 import com.food.ordering.system.order.service.dataaccess.outbox.payment.repository.PaymentOutboxJpaRepository;
 import com.food.ordering.system.order.service.domain.dto.message.PaymentResponse;
 import com.food.ordering.system.order.service.domain.ports.output.ai.order.noteinterpreter.OrderNoteInterpreter;
-import com.food.ordering.system.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 
-import static com.food.ordering.system.saga.order.SagaConstants.ORDER_SAGA_NAME;
+import static com.food.ordering.system.domain.saga.SagaConstants.ORDER_SAGA_NAME;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("integration")

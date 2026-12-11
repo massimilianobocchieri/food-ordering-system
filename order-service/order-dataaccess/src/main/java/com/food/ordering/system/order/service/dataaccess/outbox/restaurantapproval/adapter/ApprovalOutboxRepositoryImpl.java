@@ -6,7 +6,7 @@ import com.food.ordering.system.order.service.dataaccess.outbox.restaurantapprov
 import com.food.ordering.system.order.service.dataaccess.outbox.restaurantapproval.repository.ApprovalOutboxJpaRepository;
 import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxMessage;
 import com.food.ordering.system.order.service.domain.ports.output.repository.ApprovalOutboxRepository;
-import com.food.ordering.system.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;

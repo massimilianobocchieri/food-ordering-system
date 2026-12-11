@@ -2,7 +2,7 @@ package com.food.ordering.system.order.service.dataaccess.outbox.payment.entity;
 
 import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.domain.valueobject.OrderStatus;
-import com.food.ordering.system.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;

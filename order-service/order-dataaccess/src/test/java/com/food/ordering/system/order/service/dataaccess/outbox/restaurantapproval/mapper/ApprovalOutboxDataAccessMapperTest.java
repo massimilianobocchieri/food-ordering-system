@@ -12,7 +12,7 @@ import com.food.ordering.system.order.service.dataaccess.outbox.restaurantapprov
 import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxMessage;
 import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxPayload;
 import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxProduct;
-import com.food.ordering.system.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
