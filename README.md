@@ -75,18 +75,19 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 
 ## Testing Strategy & Execution
 
-The build separates fast, isolated unit tests from container-backed integration tests using **Maven Surefire** and **Maven Failsafe**:
+The build separates fast, isolated unit and architectural tests from container-backed integration tests using **Maven Surefire** and **Maven Failsafe**:
 
 - **Unit Tests (`maven-surefire-plugin`)**: Execute during the `test` phase, validating domain invariants, business rules, and application service use cases with zero external infrastructure dependencies.
+- **Architecture Fitness Functions (`architecture-tests` / ArchUnit)**: Execute during the `test` phase via Surefire, enforcing Clean/Hexagonal layer boundaries, framework-free domain and shared-kernel purity, and strict isolation across bounded contexts (`order`, `payment`, `restaurant`, `customer`).
 - **Integration Tests (`maven-failsafe-plugin`)**: Execute during the `integration-test` and `verify` phases against an ephemeral **PostgreSQL 16** container managed via **Testcontainers** (`@ActiveProfiles("test")`). They verify SAGA concurrency, optimistic locking (`@Version`), and Transactional Outbox persistence against real PostgreSQL `JSONB` and enum types, while keeping Kafka listener auto-startup disabled in `application-test.yml` so database integration tests remain self-contained.
 
 | Goal | Command | Requirements |
 | :--- | :--- | :--- |
-| **Unit tests only** (fast feedback) | `mvn test` | JDK 21, Maven |
+| **Unit & architecture tests** (fast feedback) | `mvn test` | JDK 21, Maven |
+| **Architecture fitness functions only** | `mvn test -pl architecture-tests` | JDK 21, Maven |
 | **Full build & integration tests** | `mvn clean verify` (or `mvn clean install`) | JDK 21, Maven, **Docker running** |
 | **Full build skipping integration tests** | `mvn clean install -DskipITs` | JDK 21, Maven (no Docker required) |
 | **Single service integration tests** | `mvn verify -pl order-service/order-container -am` | JDK 21, Maven, **Docker running** |
-
 ---
 
 ## Architectural Reflections & Roadmap
