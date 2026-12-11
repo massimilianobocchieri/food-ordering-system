@@ -1,4 +1,4 @@
-package com.food.ordering.system.outbox;
+package com.food.ordering.system.domain.outbox;
 
 public interface OutboxScheduler {
 

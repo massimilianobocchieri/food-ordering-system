@@ -1,8 +1,8 @@
 package com.food.ordering.system.payment.service.domain;
 
+import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.domain.valueobject.PaymentOrderStatus;
 import com.food.ordering.system.domain.valueobject.PaymentStatus;
-import com.food.ordering.system.outbox.OutboxStatus;
 import com.food.ordering.system.payment.service.dataaccess.outbox.entity.OrderOutboxEntity;
 import com.food.ordering.system.payment.service.dataaccess.outbox.repository.OrderOutboxJpaRepository;
 import com.food.ordering.system.payment.service.dataaccess.payment.repository.PaymentJpaRepository;

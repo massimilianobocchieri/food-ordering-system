@@ -1,7 +1,7 @@
 package com.food.ordering.system.restaurant.service.dataaccess.restaurant.outbox.entity;
 
+import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.domain.valueobject.OrderApprovalStatus;
-import com.food.ordering.system.outbox.OutboxStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;

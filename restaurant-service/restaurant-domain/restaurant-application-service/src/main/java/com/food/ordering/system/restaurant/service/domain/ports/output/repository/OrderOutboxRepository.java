@@ -1,6 +1,6 @@
 package com.food.ordering.system.restaurant.service.domain.ports.output.repository;
 
-import com.food.ordering.system.outbox.OutboxStatus;
+import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.restaurant.service.domain.outbox.model.OrderOutboxMessage;
 
 import java.util.List;
