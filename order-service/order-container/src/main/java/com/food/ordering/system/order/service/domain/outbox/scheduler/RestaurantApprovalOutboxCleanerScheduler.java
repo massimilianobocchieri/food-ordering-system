@@ -2,9 +2,10 @@ package com.food.ordering.system.order.service.domain.outbox.scheduler;
 
 import com.food.ordering.system.domain.outbox.OutboxScheduler;
 import com.food.ordering.system.domain.outbox.OutboxStatus;
-import com.food.ordering.system.order.service.domain.outbox.scheduler.approval.ApprovalOutboxHelper;
 import com.food.ordering.system.domain.saga.SagaStatus;
+import com.food.ordering.system.order.service.domain.outbox.scheduler.approval.ApprovalOutboxHelper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Component
+@EnableScheduling
 public class RestaurantApprovalOutboxCleanerScheduler implements OutboxScheduler {
 
     private final ApprovalOutboxHelper approvalOutboxHelper;

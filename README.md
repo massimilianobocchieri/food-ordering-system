@@ -27,7 +27,7 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 | **`restaurant-service`** | Validates product availability, restaurant status, and order approval/rejection events. |
 | **`customer-service`** | Manages customer creation and propagates customer events to downstream bounded contexts. |
 | **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events, and shared outbox/saga contracts). |
-| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, Spring `@EnableScheduling` configuration, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
+| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
 | **`architecture-tests`** | ArchUnit executable fitness functions enforcing Clean/Hexagonal boundaries, shared kernel purity, and strict bounded-context isolation across all services. |
 
 ---
@@ -82,6 +82,14 @@ The architectural topology, hexagonal module boundaries, CQRS projections, and r
 - **[`03-saga-outbox-sequence.puml`](docs/architecture/03-saga-outbox-sequence.puml)** *(UML Sequence)*: Runtime SAGA orchestration and Transactional Outbox flow via Debezium CDC across happy path (`APPROVED`), post-payment compensation (`CANCELLING -> CANCELLED`), and fast-fail payment rejection (`PENDING -> CANCELLED`).
 - **[`04-customer-service-cqrs-c4.puml`](docs/architecture/04-customer-service-cqrs-c4.puml)** *(C4 Level 3 — Component)*: Hexagonal command side of `customer-service` and event-driven CQRS read-model projection into `order-service` for zero-latency local customer validation.
 
+### Live Maven Module Dependency Graph
+
+To inspect the real-time compile-time module dependency tree directly from the Maven POM hierarchy (requires Graphviz `dot` installed locally, or omit `-DcreateImage=true` to generate `.dot`/`.puml` sources):
+
+```bash
+mvn com.github.ferstl:depgraph-maven-plugin:aggregate -DcreateImage=true -DclasspathScope=compile "-Dincludes=com.food.ordering.system*:*"
+```
+
 ---
 
 ## Testing Strategy & Execution
@@ -107,7 +115,7 @@ Architectural improvements identified and progressively addressed beyond the bas
 
 - [x] **Clean Exception Boundaries:** Decoupled `infrastructure/kafka/kafka-producer` from `order-domain-core` by replacing `OrderDomainException` in `KafkaMessageHelper` with `KafkaProducerException` (preserving root causes) and isolating `OutboxDataAccessException` per service data-access module.
 - [x] **Outbox Payload & Serialization Isolation:** Eliminated shared Jackson-annotated DTOs (`com.food.ordering.system.outbox.payload`) from `infrastructure/outbox` and `*-application-service` modules; moved JSON serialization/deserialization (`snake_case` records) exclusively into `*-dataaccess` and `*-messaging` adapters with unit test coverage.
-- [x] **Full Dependency Inversion on Outbox Contracts:** Moved `OutboxStatus` and `OutboxScheduler` into `common-domain` (Shared Kernel) and relocated all `@Scheduled` `*OutboxCleanerScheduler` driving adapters from `*-application-service` into their respective `*-container` modules, removing all compile-time and runtime dependencies on `infrastructure/outbox` from the application layers.
+- [x] **Full Dependency Inversion on Outbox Contracts:** Moved `OutboxStatus` and `OutboxScheduler` into `common-domain` (Shared Kernel), relocated all `@Scheduled` `*OutboxCleanerScheduler` driving adapters into their respective `*-container` modules with local `@EnableScheduling`, and removed the obsolete `infrastructure/outbox` module entirely.
 - [x] **Full Dependency Inversion on Saga Contracts:** Moved `SagaStatus`, `SagaStep`, and `SagaConstants` into `common-domain` (Shared Kernel) and removed the empty `infrastructure/saga` module, eliminating all remaining infrastructure dependencies from `*-application-service` layers.
 - [x] **Automated Architecture Governance (ArchUnit):** Added a dedicated `architecture-tests` module running executable fitness functions in `mvn test` to enforce hexagonal layer isolation, framework-free domain/shared-kernel boundaries, and zero cross-bounded-context coupling.
 - [x] **Architecture-as-Code Documentation (C4 & UML Sequence):** Versioned C4 Level 2 (Container), C4 Level 3 (Component), and runtime SAGA/CDC sequence diagrams in [`docs/architecture/`](docs/architecture/) using PlantUML.
