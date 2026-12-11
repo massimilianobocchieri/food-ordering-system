@@ -1,0 +1,45 @@
+@startuml 04-customer-service-cqrs-c4
+!include <C4/C4_Component>
+
+LAYOUT_LEFT_RIGHT()
+LAYOUT_WITH_LEGEND()
+
+title Customer Service & Cross-Service CQRS Read Projection (C3)
+
+Person(customer_user, "Customer", "Registers profile via REST API")
+ContainerQueue_Ext(kafka, "Apache Kafka", "Topic: customer (CustomerAvroModel)")
+ContainerDb_Ext(customer_db, "Customer DB", "PostgreSQL 16 (Write Model)")
+ContainerDb_Ext(order_db, "Order DB", "PostgreSQL 16 (Read Projection: customers table)")
+Container_Ext(shared_kernel, "common-domain", "Shared Kernel: AggregateRoot, CustomerId, Money")
+
+Container_Boundary(customer_service, "Customer Service (Command Side - Hexagonal)") {
+    Component(cust_rest, "customer-application", "Spring Web REST Controller", "Exposes POST /customers (Command endpoint)")
+    Component(cust_app_svc, "customer-application-service", "Command Handler & Ports", "CustomerApplicationService, CustomerCreateCommandHandler, Output Ports")
+    Component(cust_domain, "customer-domain-core", "Pure DDD Core", "Customer Aggregate Root, CustomerCreatedEvent, CustomerDomainService")
+    Component(cust_jpa, "customer-dataaccess", "Spring Data JPA Adapter", "Persists canonical Customer aggregate to Customer DB")
+    Component(cust_kafka_out, "customer-messaging", "Kafka Producer Adapter", "Publishes CustomerCreatedEvent (Avro) to Kafka")
+}
+
+Container_Boundary(order_read_side, "Order Service (Query / Read-Model Projection)") {
+    Component(order_cust_listener, "order-messaging", "CustomerKafkaListener", "Consumes CustomerAvroModel events asynchronously")
+    Component(order_cust_projection, "order-application-service & dataaccess", "Local Read Projection", "Upserts local customer snapshot in Order DB for zero-latency order validation")
+}
+
+' Command Flow (Write Side)
+Rel(customer_user, cust_rest, "1. POST /customers", "REST / JSON")
+Rel(cust_rest, cust_app_svc, "2. Dispatches CreateCustomerCommand")
+Rel(cust_app_svc, cust_domain, "3. Validates & creates Customer aggregate")
+Rel(cust_jpa, cust_app_svc, "Implements CustomerRepository", "<<implements>>")
+Rel(cust_jpa, customer_db, "4. Saves canonical write model", "JPA / JDBC")
+Rel(cust_kafka_out, cust_app_svc, "Implements CustomerMessagePublisher", "<<implements>>")
+Rel(cust_kafka_out, kafka, "5. Publishes CustomerCreatedEvent", "Avro")
+
+' Query Projection Flow (Read Side in Order Service)
+Rel(kafka, order_cust_listener, "6. Delivers CustomerAvroModel")
+Rel(order_cust_listener, order_cust_projection, "7. Projects customer into Order Service")
+Rel(order_cust_projection, order_db, "8. Saves local read replica", "JPA / JDBC")
+
+' Shared Kernel
+Rel(cust_domain, shared_kernel, "Extends AggregateRoot & ValueObjects")
+
+@enduml

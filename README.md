@@ -73,6 +73,17 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 
 ---
 
+## Architecture Diagrams (C4 & Sequence)
+
+The architectural topology, hexagonal module boundaries, CQRS projections, and runtime SAGA/Outbox flows are versioned alongside the codebase in [`docs/architecture/`](docs/architecture/) using **PlantUML** and the **C4 Model**:
+
+- **[`01-system-landscape-c4.puml`](docs/architecture/01-system-landscape-c4.puml)** *(C4 Level 2 — Container)*: End-to-end event-driven microservices topology (`Order`, `Payment`, `Restaurant`, `Customer`), isolated PostgreSQL 16 databases, Debezium CDC, Apache Kafka (Avro), and Spring AI integration.
+- **[`02-hexagonal-order-service-c4.puml`](docs/architecture/02-hexagonal-order-service-c4.puml)** *(C4 Level 3 — Component)*: Internal hexagonal layout of `order-service` illustrating strict dependency inversion (`adapters -> ports -> pure domain core`) and the `common-domain` shared kernel.
+- **[`03-saga-outbox-sequence.puml`](docs/architecture/03-saga-outbox-sequence.puml)** *(UML Sequence)*: Runtime SAGA orchestration and Transactional Outbox flow via Debezium CDC across happy path (`APPROVED`), post-payment compensation (`CANCELLING -> CANCELLED`), and fast-fail payment rejection (`PENDING -> CANCELLED`).
+- **[`04-customer-service-cqrs-c4.puml`](docs/architecture/04-customer-service-cqrs-c4.puml)** *(C4 Level 3 — Component)*: Hexagonal command side of `customer-service` and event-driven CQRS read-model projection into `order-service` for zero-latency local customer validation.
+
+---
+
 ## Testing Strategy & Execution
 
 The build separates fast, isolated unit and architectural tests from container-backed integration tests using **Maven Surefire** and **Maven Failsafe**:
