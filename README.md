@@ -26,8 +26,8 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 | **`payment-service`** | Handles customer credit validation, debit/credit ledger entries, and compensating refunds. |
 | **`restaurant-service`** | Validates product availability, restaurant status, and order approval/rejection events. |
 | **`customer-service`** | Manages customer creation and propagates customer events to downstream bounded contexts. |
-| **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events). |
-| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, SAGA/Outbox abstractions, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
+| **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events, and shared outbox contracts). |
+| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, SAGA abstractions, Spring `@EnableScheduling` configuration, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
 
 ---
 
@@ -88,29 +88,13 @@ The build separates fast, isolated unit tests from container-backed integration 
 
 ---
 
-## Testing Strategy & Execution
-
-The build separates fast, isolated unit tests from container-backed integration tests using **Maven Surefire** and **Maven Failsafe**:
-
-- **Unit Tests (`maven-surefire-plugin`)**: Execute during the `test` phase, validating domain invariants, business rules, and application service use cases with zero external infrastructure dependencies.
-- **Integration Tests (`maven-failsafe-plugin`)**: Execute during the `integration-test` and `verify` phases against an ephemeral **PostgreSQL 16** container managed via **Testcontainers** (`@ActiveProfiles("test")`). They verify SAGA concurrency, optimistic locking (`@Version`), and Transactional Outbox persistence against real PostgreSQL `JSONB` and enum types, while keeping Kafka listener auto-startup disabled in `application-test.yml` so database integration tests remain self-contained.
-
-| Goal | Command | Requirements |
-| :--- | :--- | :--- |
-| **Unit tests only** (fast feedback) | `mvn test` | JDK 21, Maven |
-| **Full build & integration tests** | `mvn clean verify` (or `mvn clean install`) | JDK 21, Maven, **Docker running** |
-| **Full build skipping integration tests** | `mvn clean install -DskipITs` | JDK 21, Maven (no Docker required) |
-| **Single service integration tests** | `mvn verify -pl order-service/order-container -am` | JDK 21, Maven, **Docker running** |
-
----
-
 ## Architectural Reflections & Roadmap
 
 Architectural improvements identified and progressively addressed beyond the baseline implementation:
 
 - [x] **Clean Exception Boundaries:** Decoupled `infrastructure/kafka/kafka-producer` from `order-domain-core` by replacing `OrderDomainException` in `KafkaMessageHelper` with `KafkaProducerException` (preserving root causes) and isolating `OutboxDataAccessException` per service data-access module.
 - [x] **Outbox Payload & Serialization Isolation:** Eliminated shared Jackson-annotated DTOs (`com.food.ordering.system.outbox.payload`) from `infrastructure/outbox` and `*-application-service` modules; moved JSON serialization/deserialization (`snake_case` records) exclusively into `*-dataaccess` and `*-messaging` adapters with unit test coverage.
-- [ ] **Full Dependency Inversion on Outbox Contracts:** Decouple `application-service` modules from the remaining `infrastructure/outbox` abstractions (`OutboxStatus`, `OutboxScheduler`) by moving scheduling and outbox status contracts behind domain output ports.
+- [x] **Full Dependency Inversion on Outbox Contracts:** Moved `OutboxStatus` and `OutboxScheduler` into `common-domain` (Shared Kernel) and relocated all `@Scheduled` `*OutboxCleanerScheduler` driving adapters from `*-application-service` into their respective `*-container` modules, removing all compile-time and runtime dependencies on `infrastructure/outbox` from the application layers.
 - [ ] **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
 - [ ] **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
 - [ ] **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
