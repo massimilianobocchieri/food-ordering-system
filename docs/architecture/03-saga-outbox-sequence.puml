@@ -1,0 +1,99 @@
+@startuml 03-saga-outbox-sequence
+title Food Ordering System - Orchestrated SAGA & Transactional Outbox (Debezium CDC)
+
+autonumber
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor Customer
+participant "Order Service\n(SAGA Orchestrator)" as Order
+database "Order DB\n(+ Outbox)" as OrderDB
+participant "Debezium CDC" as Debezium
+queue "Apache Kafka" as Kafka
+participant "Payment Service" as Payment
+database "Payment DB\n(+ Outbox)" as PaymentDB
+participant "Restaurant Service" as Restaurant
+database "Restaurant DB\n(+ Outbox)" as RestaurantDB
+
+== 1. Order Creation (Local ACID Transaction) ==
+Customer -> Order : POST /orders
+activate Order
+Order -> OrderDB : Save Order [PENDING]\n+ PaymentOutbox [STARTED, SAGA: STARTED]
+note right of OrderDB : Single local DB transaction\n(Dual-write problem solved)
+Order --> Customer : 201 Created (trackingId)
+deactivate Order
+
+== 2. Payment Step (CDC via Debezium + Kafka) ==
+OrderDB ->> Debezium : PostgreSQL WAL change (PaymentOutbox)
+Debezium -> Kafka : Publish PaymentRequest (Avro)
+Kafka -> Payment : Deliver PaymentRequest
+activate Payment
+
+alt Payment Succeeds (Sufficient Credit)
+    Payment -> PaymentDB : Deduct credit, save Payment [COMPLETED]\n+ OrderOutbox [STARTED]
+    deactivate Payment
+    PaymentDB ->> Debezium : PostgreSQL WAL change (OrderOutbox)
+    Debezium -> Kafka : Publish PaymentResponse (COMPLETED)
+
+    Kafka -> Order : Deliver PaymentResponse (COMPLETED)
+    activate Order
+    Order -> OrderDB : OrderPaymentSaga.process():\nOrder [PENDING -> PAID]\nPaymentOutbox [COMPLETED, SAGA: PROCESSING]\n+ ApprovalOutbox [STARTED, SAGA: PROCESSING]
+    deactivate Order
+
+    == 3. Restaurant Approval Step ==
+    OrderDB ->> Debezium : PostgreSQL WAL change (ApprovalOutbox)
+    Debezium -> Kafka : Publish RestaurantApprovalRequest (Avro)
+    Kafka -> Restaurant : Deliver RestaurantApprovalRequest
+    activate Restaurant
+
+    alt Restaurant Approves Order
+        Restaurant -> RestaurantDB : Validate menu & availability\n+ OrderOutbox [STARTED]
+        deactivate Restaurant
+        RestaurantDB ->> Debezium : PostgreSQL WAL change (OrderOutbox)
+        Debezium -> Kafka : Publish RestaurantApprovalResponse (APPROVED)
+
+        Kafka -> Order : Deliver RestaurantApprovalResponse (APPROVED)
+        activate Order
+        Order -> OrderDB : OrderApprovalSaga.process():\nOrder [PAID -> APPROVED]\nApprovalOutbox [COMPLETED, SAGA: SUCCEEDED]\nPaymentOutbox [SAGA: SUCCEEDED]
+        deactivate Order
+
+    else Restaurant Rejects Order (Compensation Needed)
+        Restaurant -> RestaurantDB : Reject order\n+ OrderOutbox [STARTED]
+        deactivate Restaurant
+        RestaurantDB ->> Debezium : PostgreSQL WAL change (OrderOutbox)
+        Debezium -> Kafka : Publish RestaurantApprovalResponse (REJECTED)
+
+        Kafka -> Order : Deliver RestaurantApprovalResponse (REJECTED)
+        activate Order
+        Order -> OrderDB : OrderApprovalSaga.rollback():\nOrder [PAID -> CANCELLING]\nApprovalOutbox [COMPLETED, SAGA: COMPENSATING]\n+ PaymentOutbox [STARTED, SAGA: COMPENSATING] (Refund)
+        deactivate Order
+
+        OrderDB ->> Debezium : PostgreSQL WAL change (PaymentOutbox)
+        Debezium -> Kafka : Publish PaymentRequest (CANCELLED)
+        Kafka -> Payment : Deliver PaymentRequest (CANCELLED)
+        activate Payment
+        Payment -> PaymentDB : Refund customer credit, save Payment [CANCELLED]\n+ OrderOutbox [STARTED]
+        deactivate Payment
+        PaymentDB ->> Debezium : PostgreSQL WAL change (OrderOutbox)
+        Debezium -> Kafka : Publish PaymentResponse (CANCELLED)
+
+        Kafka -> Order : Deliver PaymentResponse (CANCELLED)
+        activate Order
+        Order -> OrderDB : OrderPaymentSaga.rollback():\nOrder [CANCELLING -> CANCELLED]\nPaymentOutbox [COMPLETED, SAGA: COMPENSATED]
+        deactivate Order
+    end
+
+else Payment Fails (Insufficient Credit / Validation Error)
+    Payment -> PaymentDB : Save Payment [FAILED]\n+ OrderOutbox [STARTED]
+    deactivate Payment
+    PaymentDB ->> Debezium : PostgreSQL WAL change (OrderOutbox)
+    Debezium -> Kafka : Publish PaymentResponse (FAILED)
+
+    Kafka -> Order : Deliver PaymentResponse (FAILED)
+    activate Order
+    Order -> OrderDB : OrderPaymentSaga.rollback():\nOrder [PENDING -> CANCELLED]\nPaymentOutbox [COMPLETED, SAGA: COMPENSATED]
+    note right of OrderDB : Fast-fail rollback: Restaurant\nwas never invoked
+    deactivate Order
+end
+
+@enduml

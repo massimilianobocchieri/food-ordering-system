@@ -1,0 +1,56 @@
+@startuml 02-hexagonal-order-service-c4
+!include <C4/C4_Component>
+
+LAYOUT_LEFT_RIGHT()
+LAYOUT_WITH_LEGEND()
+
+title Order Service - Hexagonal Architecture & Dependency Inversion (C3)
+
+Container_Ext(client, "REST Client", "HTTP / JSON")
+ContainerQueue_Ext(kafka, "Apache Kafka", "Avro Topics")
+ContainerDb_Ext(order_db, "Order DB", "PostgreSQL 16")
+System_Ext(llm, "LLM Provider", "OpenAI / Ollama")
+Container_Ext(shared_kernel, "common-domain", "Shared Kernel: Entity, ValueObject, OutboxStatus, SagaStatus, SagaStep")
+
+Container_Boundary(order_service, "Order Service (Multi-Module Hexagonal)") {
+
+    ' --- DRIVING ADAPTERS (Left / Top) ---
+    Component(rest_adapter, "order-application", "Spring Web REST Controller", "Exposes POST /orders & GET /orders/{trackingId}")
+    Component(messaging_in, "order-messaging (Listeners)", "Kafka Consumers", "Listens to PaymentResponse, RestaurantApprovalResponse & CustomerAvroModel")
+    Component(container_schedulers, "order-container (Schedulers & Boot)", "Spring Boot @Scheduled", "Runs Outbox Poller & Cleaner schedulers; wires all beans")
+
+    ' --- APPLICATION CORE (Center Hexagon) ---
+    Component(app_service, "order-application-service", "Use Cases, SAGA & Ports", "OrderApplicationService, OrderCreateHelper, OrderPaymentSaga, OrderApprovalSaga, OutboxHelpers, Input & Output Ports")
+    Component(domain_core, "order-domain-core", "Pure DDD Core", "Order Aggregate Root, OrderItem, OrderDomainService, Domain Events & Exceptions (Zero framework deps)")
+
+    ' --- DRIVEN ADAPTERS (Right / Bottom) ---
+    Component(dataaccess_adapter, "order-dataaccess", "Spring Data JPA Adapter", "Implements Order, Customer, Restaurant & Outbox Repositories (JSONB payload mapping)")
+    Component(messaging_out, "order-messaging (Publishers)", "Kafka Producers", "Publishes PaymentRequest & RestaurantApprovalRequest via Transactional Outbox")
+    Component(ai_adapter, "order-ai", "Spring AI Adapter", "Implements OrderNoteInterpreter port via ChatClient")
+}
+
+' Driving -> Application Core (Input Ports)
+Rel(client, rest_adapter, "Calls REST API")
+Rel(rest_adapter, app_service, "Invokes Input Ports", "OrderApplicationService")
+Rel(kafka, messaging_in, "Delivers Avro events")
+Rel(messaging_in, app_service, "Invokes Message Listeners", "Payment/Approval/Customer Listeners")
+Rel(container_schedulers, app_service, "Triggers outbox polling & cleanup", "OutboxScheduler")
+
+' Application Core -> Domain Core
+Rel(app_service, domain_core, "Executes domain business rules", "Java calls")
+
+' Driven Adapters -> Application Core (Dependency Inversion: Adapters implement Output Ports!)
+Rel(dataaccess_adapter, app_service, "Implements Output Repository Ports", "<<implements>>")
+Rel(messaging_out, app_service, "Implements Output Publisher Ports", "<<implements>>")
+Rel(ai_adapter, app_service, "Implements OrderNoteInterpreter Port", "<<implements>>")
+
+' Driven Adapters -> External Infrastructure
+Rel(dataaccess_adapter, order_db, "Persists aggregates & outbox tables", "JPA / JDBC")
+Rel(messaging_out, kafka, "Sends Avro messages", "KafkaProducer")
+Rel(ai_adapter, llm, "Calls LLM API", "Spring AI")
+
+' Dependency on Shared Kernel
+Rel(domain_core, shared_kernel, "Extends base DDD primitives")
+Rel(app_service, shared_kernel, "Uses OutboxStatus, SagaStatus, SagaStep")
+
+@enduml

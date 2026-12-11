@@ -1,0 +1,44 @@
+@startuml 01-system-landscape-c4
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+
+title Food Ordering System - Event-Driven Microservices & Outbox Topology (C2)
+
+Person(customer_user, "Customer", "Places food orders and tracks order status via REST API")
+System_Ext(ai_provider, "LLM Provider", "OpenAI API or local Ollama model for order note interpretation")
+
+System_Boundary(fos, "Food Ordering System") {
+
+    Container(order_svc, "Order Service", "Java 21, Spring Boot 3.5", "SAGA Orchestrator: manages order lifecycle, coordinates Payment & Restaurant steps, publishes Outbox events")
+    ContainerDb(order_db, "Order DB", "PostgreSQL 16", "Stores orders, payment_outbox & restaurant_approval_outbox (JSONB)")
+
+    Container(payment_svc, "Payment Service", "Java 21, Spring Boot 3.5", "Processes order payments & credit refunds; emits PaymentResponse via Outbox")
+    ContainerDb(payment_db, "Payment DB", "PostgreSQL 16", "Stores payments, credit_entry, credit_history & order_outbox")
+
+    Container(restaurant_svc, "Restaurant Service", "Java 21, Spring Boot 3.5", "Validates restaurant availability & menu items; emits RestaurantApprovalResponse via Outbox")
+    ContainerDb(restaurant_db, "Restaurant DB", "PostgreSQL 16", "Stores restaurants, products & order_outbox")
+
+    Container(customer_svc, "Customer Service", "Java 21, Spring Boot 3.5", "Manages customer profiles and publishes CustomerCreated events")
+    ContainerDb(customer_db, "Customer DB", "PostgreSQL 16", "Stores customer master data")
+
+    ContainerQueue(kafka, "Apache Kafka", "Event Backbone (Avro)", "Asynchronous topics: payment-request/response, restaurant-approval-request/response, customer")
+}
+
+Rel(customer_user, order_svc, "Creates & tracks orders", "REST / JSON")
+Rel(customer_user, customer_svc, "Registers customer", "REST / JSON")
+
+Rel(order_svc, order_db, "Reads/Writes state & outbox", "JDBC / JPA")
+Rel(payment_svc, payment_db, "Reads/Writes state & outbox", "JDBC / JPA")
+Rel(restaurant_svc, restaurant_db, "Reads/Writes state & outbox", "JDBC / JPA")
+Rel(customer_svc, customer_db, "Reads/Writes state", "JDBC / JPA")
+
+Rel(order_svc, ai_provider, "Interprets free-text order notes", "Spring AI / HTTP")
+
+Rel(order_svc, kafka, "Publishes PaymentRequest & ApprovalRequest; consumes responses & Customer events", "Avro")
+Rel(payment_svc, kafka, "Consumes PaymentRequest; publishes PaymentResponse", "Avro")
+Rel(restaurant_svc, kafka, "Consumes ApprovalRequest; publishes ApprovalResponse", "Avro")
+Rel(customer_svc, kafka, "Publishes Customer events", "Avro")
+
+@enduml
