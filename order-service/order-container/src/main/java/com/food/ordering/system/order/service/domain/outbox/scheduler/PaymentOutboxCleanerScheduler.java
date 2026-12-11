@@ -5,6 +5,7 @@ import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.order.service.domain.outbox.scheduler.payment.PaymentOutboxHelper;
 import com.food.ordering.system.domain.saga.SagaStatus;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Component
+@EnableScheduling
 public class PaymentOutboxCleanerScheduler implements OutboxScheduler {
 
     private final PaymentOutboxHelper paymentOutboxHelper;
