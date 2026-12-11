@@ -28,6 +28,7 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 | **`customer-service`** | Manages customer creation and propagates customer events to downstream bounded contexts. |
 | **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events, and shared outbox/saga contracts). |
 | **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, Spring `@EnableScheduling` configuration, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
+| **`architecture-tests`** | ArchUnit executable fitness functions enforcing Clean/Hexagonal boundaries, shared kernel purity, and strict bounded-context isolation across all services. |
 
 ---
 
@@ -96,6 +97,7 @@ Architectural improvements identified and progressively addressed beyond the bas
 - [x] **Outbox Payload & Serialization Isolation:** Eliminated shared Jackson-annotated DTOs (`com.food.ordering.system.outbox.payload`) from `infrastructure/outbox` and `*-application-service` modules; moved JSON serialization/deserialization (`snake_case` records) exclusively into `*-dataaccess` and `*-messaging` adapters with unit test coverage.
 - [x] **Full Dependency Inversion on Outbox Contracts:** Moved `OutboxStatus` and `OutboxScheduler` into `common-domain` (Shared Kernel) and relocated all `@Scheduled` `*OutboxCleanerScheduler` driving adapters from `*-application-service` into their respective `*-container` modules, removing all compile-time and runtime dependencies on `infrastructure/outbox` from the application layers.
 - [x] **Full Dependency Inversion on Saga Contracts:** Moved `SagaStatus`, `SagaStep`, and `SagaConstants` into `common-domain` (Shared Kernel) and removed the empty `infrastructure/saga` module, eliminating all remaining infrastructure dependencies from `*-application-service` layers.
+- [x] **Automated Architecture Governance (ArchUnit):** Added a dedicated `architecture-tests` module running executable fitness functions in `mvn test` to enforce hexagonal layer isolation, framework-free domain/shared-kernel boundaries, and zero cross-bounded-context coupling.
 - [ ] **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
 - [ ] **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
 - [ ] **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.
