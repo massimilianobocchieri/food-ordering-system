@@ -33,7 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-import static com.food.ordering.system.saga.order.SagaConstants.ORDER_SAGA_NAME;
+import static com.food.ordering.system.domain.saga.SagaConstants.ORDER_SAGA_NAME;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("integration")

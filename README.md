@@ -26,8 +26,8 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 | **`payment-service`** | Handles customer credit validation, debit/credit ledger entries, and compensating refunds. |
 | **`restaurant-service`** | Validates product availability, restaurant status, and order approval/rejection events. |
 | **`customer-service`** | Manages customer creation and propagates customer events to downstream bounded contexts. |
-| **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events, and shared outbox contracts). |
-| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, SAGA abstractions, Spring `@EnableScheduling` configuration, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
+| **`common`** | Shared base domain abstractions (aggregates, entities, value objects, domain events, and shared outbox/saga contracts). |
+| **`infrastructure`** | Reusable Kafka producer/consumer wrappers, Avro models, Spring `@EnableScheduling` configuration, swappable Spring AI (OpenAI / Ollama) module, and Docker Compose setup. |
 
 ---
 
@@ -95,6 +95,7 @@ Architectural improvements identified and progressively addressed beyond the bas
 - [x] **Clean Exception Boundaries:** Decoupled `infrastructure/kafka/kafka-producer` from `order-domain-core` by replacing `OrderDomainException` in `KafkaMessageHelper` with `KafkaProducerException` (preserving root causes) and isolating `OutboxDataAccessException` per service data-access module.
 - [x] **Outbox Payload & Serialization Isolation:** Eliminated shared Jackson-annotated DTOs (`com.food.ordering.system.outbox.payload`) from `infrastructure/outbox` and `*-application-service` modules; moved JSON serialization/deserialization (`snake_case` records) exclusively into `*-dataaccess` and `*-messaging` adapters with unit test coverage.
 - [x] **Full Dependency Inversion on Outbox Contracts:** Moved `OutboxStatus` and `OutboxScheduler` into `common-domain` (Shared Kernel) and relocated all `@Scheduled` `*OutboxCleanerScheduler` driving adapters from `*-application-service` into their respective `*-container` modules, removing all compile-time and runtime dependencies on `infrastructure/outbox` from the application layers.
+- [x] **Full Dependency Inversion on Saga Contracts:** Moved `SagaStatus`, `SagaStep`, and `SagaConstants` into `common-domain` (Shared Kernel) and removed the empty `infrastructure/saga` module, eliminating all remaining infrastructure dependencies from `*-application-service` layers.
 - [ ] **Dedicated Consumer Inbox Pattern:** Complement the existing optimistic locking and `saga_id` outbox guards with an explicit `processed_events` (Inbox) table on receiving services keyed by `eventId` for uniform deduplication across all consumers.
 - [ ] **Outbox Consistency in `customer-service`:** Extend the Transactional Outbox + Debezium CDC flow to `customer-service` for uniform reliability across all bounded contexts.
 - [ ] **Outbox Archiving & Observability:** Add an archive table strategy prior to outbox cleanup and integrate distributed tracing (OpenTelemetry / Micrometer), structured correlation IDs, and metrics.

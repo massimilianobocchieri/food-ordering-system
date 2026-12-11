@@ -6,7 +6,7 @@ import com.food.ordering.system.order.service.domain.exception.OrderDomainExcept
 import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxMessage;
 import com.food.ordering.system.order.service.domain.outbox.model.approval.OrderApprovalOutboxPayload;
 import com.food.ordering.system.order.service.domain.ports.output.repository.ApprovalOutboxRepository;
-import com.food.ordering.system.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static com.food.ordering.system.saga.order.SagaConstants.ORDER_SAGA_NAME;
+import static com.food.ordering.system.domain.saga.SagaConstants.ORDER_SAGA_NAME;
 
 @Slf4j
 @Component

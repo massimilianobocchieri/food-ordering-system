@@ -2,7 +2,7 @@ package com.food.ordering.system.order.service.dataaccess.outbox.restaurantappro
 
 import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.order.service.dataaccess.outbox.restaurantapproval.entity.ApprovalOutboxEntity;
-import com.food.ordering.system.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
