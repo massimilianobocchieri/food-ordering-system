@@ -41,3 +41,5 @@ infrastructure/docker-compose/volumes/
 infrastructure/kafka/kafka-model/src/main/java/
 /infrastructure/docker-compose/cluster-id-dir/clusterId
 .idea/
+.scannerwork/
+.sonar/
