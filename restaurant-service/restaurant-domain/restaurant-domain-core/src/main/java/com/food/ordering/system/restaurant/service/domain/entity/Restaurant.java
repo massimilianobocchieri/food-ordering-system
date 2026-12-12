@@ -83,11 +83,6 @@ public class Restaurant extends AggregateRoot<RestaurantId> {
             return this;
         }
 
-        public Builder orderApproval(OrderApproval val) {
-            orderApproval = val;
-            return this;
-        }
-
         public Builder active(boolean val) {
             active = val;
             return this;
