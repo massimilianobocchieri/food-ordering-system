@@ -48,39 +48,33 @@ public class PaymentRequestHelper {
         this.orderOutboxHelper = orderOutboxHelper;
     }
 
-
     @Transactional
     public boolean persistPayment(PaymentRequest paymentRequest) {
-        if (isOutboxMessageProcessedForPayment(paymentRequest, PaymentStatus.COMPLETED)) {
-            log.info("An outbox message with saga id: {} is already saved to database!",
-                    paymentRequest.getSagaId());
+        if (isOutboxMessageAlreadyProcessed(paymentRequest, PaymentStatus.COMPLETED)) {
             return true;
-        } else {
-            log.info("Received payment complete event for order id: {}", paymentRequest.getOrderId());
-            Optional<PaymentEvent> paymentEventResponse = executePaymentFlow(
-                    paymentDataMapper.paymentRequestModelToPayment(paymentRequest),
-                    paymentDomainService::validateAndInitiatePayment
-            );
-            paymentEventResponse.ifPresent(paymentEvent ->
-                    persistOrderOutboxMessage(paymentRequest.getSagaId(), paymentEvent)
-            );
-            return paymentEventResponse.isPresent();
         }
+        log.info("Received payment complete event for order id: {}", paymentRequest.getOrderId());
+        Optional<PaymentEvent> paymentEventResponse = executePaymentFlow(
+                paymentDataMapper.paymentRequestModelToPayment(paymentRequest),
+                paymentDomainService::validateAndInitiatePayment
+        );
+        paymentEventResponse.ifPresent(paymentEvent ->
+                persistOrderOutboxMessage(paymentRequest.getSagaId(), paymentEvent)
+        );
+        return paymentEventResponse.isPresent();
     }
 
     @Transactional
     public boolean persistCancelPayment(PaymentRequest paymentRequest) {
-        if (isOutboxMessageProcessedForPayment(paymentRequest, PaymentStatus.CANCELLED)) {
-            log.info("An outbox message with saga id: {} is already saved to database!",
-                    paymentRequest.getSagaId());
+        if (isOutboxMessageAlreadyProcessed(paymentRequest, PaymentStatus.CANCELLED)) {
             return true;
         }
         log.info("Received payment rollback event for order id: {}", paymentRequest.getOrderId());
         Optional<Payment> paymentResponse = paymentRepository.findByOrderId(UUID.fromString(paymentRequest.getOrderId()));
-        if (!paymentResponse.isPresent()) {
+        if (paymentResponse.isEmpty()) {
             log.error("Payment with order id: {} could not be found!", paymentRequest.getOrderId());
             throw new PaymentNotFoundException("Payment with order id: " + paymentRequest.getOrderId() +
-                    "could not be found!");
+                    " could not be found!");
         }
         Payment payment = paymentResponse.get();
         Optional<PaymentEvent> paymentEventResponse = executePaymentFlow(
@@ -124,24 +118,23 @@ public class PaymentRequestHelper {
                 failureMessages
         );
 
-        boolean isSuccedeed = true;
+        boolean isSucceeded = true;
         if (!failureMessages.isEmpty()) {
-            isSuccedeed = isCreditEntryUpdateSucceded(creditEntry, payment.getCustomerId());
+            isSucceeded = isCreditEntryUpdateSucceeded(creditEntry, payment.getCustomerId());
         }
 
-        if (isSuccedeed) {
+        if (isSucceeded) {
             persistRepoObjects(payment, creditEntry, creditHistories, failureMessages);
             return Optional.of(paymentEvent);
         }
         return Optional.empty();
     }
 
-    private boolean isCreditEntryUpdateSucceded(CreditEntry creditEntry, CustomerId customerId) {
+    private boolean isCreditEntryUpdateSucceeded(CreditEntry creditEntry, CustomerId customerId) {
         int version = creditEntry.getVersion();
         creditEntryRepository.detach(customerId);
         return version == getCreditEntry(customerId).getVersion();
     }
-
 
     private void persistRepoObjects(Payment payment,
                                     CreditEntry creditEntry,
@@ -161,13 +154,18 @@ public class PaymentRequestHelper {
                 UUID.fromString(sagaId));
     }
 
-    private boolean isOutboxMessageProcessedForPayment(PaymentRequest paymentRequest,
-                                                       PaymentStatus paymentStatus) {
-        return orderOutboxHelper
+    private boolean isOutboxMessageAlreadyProcessed(PaymentRequest paymentRequest,
+                                                    PaymentStatus paymentStatus) {
+        boolean alreadyProcessed = orderOutboxHelper
                 .getCompletedOrderOutboxMessageBySagaIdAndPaymentStatus(
                         UUID.fromString(paymentRequest.getSagaId()),
                         paymentStatus)
                 .isPresent();
+        if (alreadyProcessed) {
+            log.info("An outbox message with saga id: {} is already saved to database!",
+                    paymentRequest.getSagaId());
+        }
+        return alreadyProcessed;
     }
 
     @FunctionalInterface
@@ -179,6 +177,5 @@ public class PaymentRequestHelper {
                 List<CreditHistory> creditHistories,
                 List<String> failureMessages
         );
-
     }
 }

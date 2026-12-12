@@ -121,6 +121,6 @@ public class PaymentDomainServiceUseCase implements PaymentDomainService {
     }
 
     private void addCreditEntry(Payment payment, CreditEntry creditEntry) {
-
+        creditEntry.addCreditAmount(payment.getPrice());
     }
 }

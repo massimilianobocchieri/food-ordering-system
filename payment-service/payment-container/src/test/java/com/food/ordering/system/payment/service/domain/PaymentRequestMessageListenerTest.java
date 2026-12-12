@@ -114,6 +114,34 @@ public class PaymentRequestMessageListenerTest {
         assertThatOnlyOnePaymentIsPresentAndOneOrderOutboxItemWithCompletedStatus(sagaId, orderId);
     }
 
+    @Test
+    void testCancelPaymentRefundsAndPersistsCancelledOutbox() {
+        String completeSagaId = UUID.randomUUID().toString();
+        String cancelSagaId = UUID.randomUUID().toString();
+        String orderId = UUID.randomUUID().toString();
+
+        paymentRequestMessageListener.completePayment(getPaymentRequest(completeSagaId, orderId));
+        paymentRequestMessageListener.cancelPayment(
+                PaymentRequest.builder()
+                        .id(UUID.randomUUID().toString())
+                        .sagaId(cancelSagaId)
+                        .orderId(orderId)
+                        .paymentOrderStatus(PaymentOrderStatus.CANCELLED)
+                        .customerId(CUSTOMER_ID)
+                        .price(PRICE)
+                        .createdAt(Instant.now())
+                        .build()
+        );
+
+        assertTrue(orderOutboxJpaRepository
+                .findByTypeAndSagaIdAndPaymentStatusAndOutboxStatus(
+                        ORDER_SAGA_NAME,
+                        UUID.fromString(cancelSagaId),
+                        PaymentStatus.CANCELLED,
+                        OutboxStatus.STARTED)
+                .isPresent());
+    }
+
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
     private static void assertThatOnlyOneRowWithStatusStartedIsInOrderOutbox(Optional<OrderOutboxEntity> outboxOptional) {
         assertTrue(outboxOptional.isPresent());
