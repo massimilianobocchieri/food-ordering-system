@@ -4,14 +4,15 @@ import com.food.ordering.system.domain.entity.AggregateRoot;
 import com.food.ordering.system.domain.valueobject.RestaurantId;
 
 import java.util.List;
+import java.util.Objects;
 
 public class Restaurant extends AggregateRoot<RestaurantId> {
     private final List<Product> products;
-    private boolean active;
+    private final boolean active;
 
     private Restaurant(Builder builder) {
-        setId(builder.id);
-        products = builder.products;
+        setId(Objects.requireNonNull(builder.id, "RestaurantId cannot be null"));
+        products = List.copyOf(Objects.requireNonNull(builder.products, "Restaurant products cannot be null"));
         active = builder.active;
     }
 
@@ -34,7 +35,6 @@ public class Restaurant extends AggregateRoot<RestaurantId> {
 
         private Builder() {
         }
-
 
         public Builder restaurantId(RestaurantId val) {
             id = val;

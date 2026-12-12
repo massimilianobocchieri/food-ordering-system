@@ -22,12 +22,14 @@ import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMITER;
 
 @Slf4j
 @Component
 public class RestaurantApprovalResponseKafkaListener implements KafkaConsumer<Envelope> {
+
     private final RestaurantApprovalResponseMessageListener restaurantApprovalResponseMessageListener;
     private final OrderMessagingDataMapper orderMessagingDataMapper;
     private final KafkaMessageHelper kafkaMessageHelper;
@@ -47,14 +49,13 @@ public class RestaurantApprovalResponseKafkaListener implements KafkaConsumer<En
                         @Header(KafkaHeaders.RECEIVED_KEY) List<String> keys,
                         @Header(KafkaHeaders.RECEIVED_PARTITION) List<Integer> partitions,
                         @Header(KafkaHeaders.OFFSET) List<Long> offsets) {
-
-        log.info("{} number of restaurant approval responses received ",
+        log.info("{} number of restaurant approval responses received!",
                 messages.stream()
-                        .filter(message -> message.getBefore() == null &&
-                                DebeziumOp.CREATE.getValue().equals(message.getOp())).toList().size());
+                        .filter(this::isDebeziumCreateEvent)
+                        .count());
 
         messages.forEach(avroModel -> {
-            if (avroModel.getBefore() == null && DebeziumOp.CREATE.getValue().equals(avroModel.getOp())) {
+            if (isDebeziumCreateEvent(avroModel)) {
                 log.info("Incoming message in RestaurantApprovalResponseKafkaListener: {}", avroModel);
                 Value restaurantApprovalResponseAvroModel = avroModel.getAfter();
                 RestaurantOrderEventPayload restaurantOrderEventPayload = kafkaMessageHelper
@@ -63,38 +64,52 @@ public class RestaurantApprovalResponseKafkaListener implements KafkaConsumer<En
                 try {
                     if (OrderApprovalStatus.APPROVED.name().equals(restaurantOrderEventPayload.orderApprovalStatus())) {
                         log.info("Processing approved for order id: {}", restaurantOrderEventPayload.orderId());
-                        restaurantApprovalResponseMessageListener.orderApproved(orderMessagingDataMapper
-                                .restaurantApprovalResponseAvroModelToRestaurantApprovalResponse(restaurantOrderEventPayload,
-                                        restaurantApprovalResponseAvroModel));
+                        restaurantApprovalResponseMessageListener.orderApproved(
+                                orderMessagingDataMapper.restaurantApprovalResponseAvroModelToRestaurantApprovalResponse(
+                                        restaurantOrderEventPayload, restaurantApprovalResponseAvroModel));
                     } else if (OrderApprovalStatus.REJECTED.name().equals(restaurantOrderEventPayload.orderApprovalStatus())) {
-                        log.info("Processing rejected for order id: {}, with failure messages: {}:",
-                                restaurantOrderEventPayload.orderId(),
-                                String.join(FAILURE_MESSAGE_DELIMITER, restaurantOrderEventPayload.failureMessages()));
-                        restaurantApprovalResponseMessageListener.orderRejected(orderMessagingDataMapper
-                                .restaurantApprovalResponseAvroModelToRestaurantApprovalResponse(restaurantOrderEventPayload,
-                                        restaurantApprovalResponseAvroModel));
+                        String failureMessages = String.join(FAILURE_MESSAGE_DELIMITER,
+                                Optional.ofNullable(restaurantOrderEventPayload.failureMessages()).orElseGet(List::of));
+                        log.info("Processing rejected for order id: {}, with failure messages: {}",
+                                restaurantOrderEventPayload.orderId(), failureMessages);
+                        restaurantApprovalResponseMessageListener.orderRejected(
+                                orderMessagingDataMapper.restaurantApprovalResponseAvroModelToRestaurantApprovalResponse(
+                                        restaurantOrderEventPayload, restaurantApprovalResponseAvroModel));
                     }
                 } catch (OptimisticLockingFailureException optimisticLockingFailureException) {
-                    //NO-OP for optimistic lock. This means another thread finished the work, do not throw error to prevent reading the data from kafka again (kafka on error retries reading again)
+                    // NO-OP for optimistic lock: another thread already updated the order aggregate
                     log.error("Optimistic locking exception in RestaurantApprovalResponseKafkaListener for order id: {}",
                             restaurantOrderEventPayload.orderId());
                 } catch (OrderNotFoundException orderNotFoundException) {
-                    //NO-OP for OrderNotFoundException.
+                    // NO-OP for OrderNotFoundException
                     log.error("No order found for order id: {}",
                             restaurantOrderEventPayload.orderId());
                 } catch (DataAccessException dataAccessException) {
-                    SQLException sqlException = (SQLException) dataAccessException.getRootCause();
-                    if (sqlException != null &&
-                            sqlException.getSQLState() != null &&
-                            sqlException.getSQLState().equals(PSQLState.UNIQUE_VIOLATION.getState()))
-                        //NO-OP unique constraint exception - this is related to the outbox table/item
-                        //coz in distributed system that message might be published twice by payment scheduler or debezium
-                        //coz of network failure, component crash with no commit
-                        log.error("Caught unique constraint exception with sql state: {}" +
-                                        "in PaymentResponseKafkaListener for order id: {}",
-                                sqlException.getSQLState(), restaurantOrderEventPayload.orderId());
+                    handleDataAccessException(dataAccessException, restaurantOrderEventPayload.orderId());
                 }
             }
         });
+    }
+
+    private boolean isDebeziumCreateEvent(Envelope envelope) {
+        return envelope.getBefore() == null
+                && DebeziumOp.CREATE.getValue().equals(envelope.getOp());
+    }
+
+    private void handleDataAccessException(DataAccessException dataAccessException, String orderId) {
+        if (isUniqueConstraintViolation(dataAccessException)) {
+            // NO-OP: duplicate outbox delivery in at-least-once Kafka/Debezium flow
+            log.warn("Duplicate outbox event ignored (PostgreSQL UNIQUE_VIOLATION {}) for order id: {}",
+                    PSQLState.UNIQUE_VIOLATION.getState(), orderId);
+            return;
+        }
+        log.error("Transient database error while processing restaurant approval response for order id: {}; triggering Kafka retry",
+                orderId, dataAccessException);
+        throw dataAccessException;
+    }
+
+    private boolean isUniqueConstraintViolation(DataAccessException exception) {
+        return exception.getRootCause() instanceof SQLException sqlException
+                && PSQLState.UNIQUE_VIOLATION.getState().equals(sqlException.getSQLState());
     }
 }

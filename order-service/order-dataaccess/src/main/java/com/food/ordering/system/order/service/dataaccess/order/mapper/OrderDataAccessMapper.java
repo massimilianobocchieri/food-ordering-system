@@ -15,13 +15,14 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMITER;
+import static java.util.function.Predicate.not;
 
 @Component
 public class OrderDataAccessMapper {
-
 
     public OrderEntity orderToOrderEntity(Order order) {
         OrderEntity orderEntity = OrderEntity.builder()
@@ -34,11 +35,12 @@ public class OrderDataAccessMapper {
                 .items(orderItemsToOrderItemEntities(order.getItems()))
                 .orderStatus(order.getOrderStatus())
                 .orderPreferences(order.getOrderPreferences())
-                .failureMessages(order.getFailureMessages() != null
-                        ? String.join(FAILURE_MESSAGE_DELIMITER, order.getFailureMessages())
-                        : "")
+                .failureMessages(Optional.ofNullable(order.getFailureMessages())
+                        .map(messages -> String.join(FAILURE_MESSAGE_DELIMITER, messages))
+                        .orElse(""))
                 .build();
-        orderEntity.getAddress().setOrder(orderEntity);
+        Optional.ofNullable(orderEntity.getAddress())
+                .ifPresent(address -> address.setOrder(orderEntity));
         orderEntity.getItems().forEach(orderItemEntity -> orderItemEntity.setOrder(orderEntity));
         return orderEntity;
     }
@@ -54,14 +56,15 @@ public class OrderDataAccessMapper {
                 .trackingId(new TrackingId(orderEntity.getTrackingId()))
                 .orderStatus(orderEntity.getOrderStatus())
                 .orderPreferences(orderEntity.getOrderPreferences())
-                .failureMessages(orderEntity.getFailureMessages().isEmpty()
-                        ? new ArrayList<>()
-                        : new ArrayList<>(Arrays.asList(orderEntity.getFailureMessages().split(FAILURE_MESSAGE_DELIMITER))))
+                .failureMessages(Optional.ofNullable(orderEntity.getFailureMessages())
+                        .filter(not(String::isEmpty))
+                        .map(messages -> new ArrayList<>(Arrays.asList(messages.split(FAILURE_MESSAGE_DELIMITER))))
+                        .orElseGet(ArrayList::new))
                 .build();
     }
 
     private List<OrderItem> orderItemEntitiesToOrderItems(List<OrderItemEntity> items) {
-        return items.stream()
+        return Optional.ofNullable(items).orElseGet(List::of).stream()
                 .map(orderItemEntity -> OrderItem.builder()
                         .orderItemId(new OrderItemId(orderItemEntity.getId()))
                         .product(new Product(new ProductId(orderItemEntity.getProductId())))
@@ -80,7 +83,7 @@ public class OrderDataAccessMapper {
     }
 
     private List<OrderItemEntity> orderItemsToOrderItemEntities(List<OrderItem> items) {
-        return items.stream()
+        return Optional.ofNullable(items).orElseGet(List::of).stream()
                 .map(item -> OrderItemEntity.builder()
                         .id(item.getId().getValue())
                         .productId(item.getProduct().getId().getValue())

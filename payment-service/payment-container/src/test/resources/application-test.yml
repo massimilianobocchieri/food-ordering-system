@@ -1,7 +1,11 @@
 spring:
-  kafka:
-    listener:
-      auto-startup: false
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:init-schema.sql
+      data-locations: classpath:init-data.sql
 
 kafka-config:
   bootstrap-servers: localhost:9092

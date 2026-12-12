@@ -87,8 +87,8 @@ public class OrderCreateHelper {
         Restaurant restaurant = orderDataMapper.createOrderCommandToRestaurant(createOrderCommand);
         Optional<Restaurant> optionalRestaurant = restaurantRepository.findRestaurantInformation(restaurant);
         if (optionalRestaurant.isEmpty()) {
-            log.warn("Could not find restaurant with restaurant id: {}", restaurant.getId());
-            throw new OrderDomainException("Could not find restaurant with restaurant id: " + restaurant.getId());
+            log.warn("Could not find restaurant with restaurant id: {}", restaurant.getId().getValue());
+            throw new OrderDomainException("Could not find restaurant with restaurant id: " + restaurant.getId().getValue());
         }
         return optionalRestaurant.get();
     }

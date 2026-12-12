@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:init-schema.sql
+      separator: "^;"
+  jpa:
+    properties:
+      hibernate:
+        default_schema: customer

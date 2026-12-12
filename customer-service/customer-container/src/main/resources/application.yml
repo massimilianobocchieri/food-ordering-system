@@ -24,6 +24,7 @@ spring:
     properties:
       hibernate:
         format_sql: true # Formatta l'SQL su più righe leggibili
+        default_schema: customer
 
 # 3. Livello di Log (deve stare a livello root, NON dentro spring.jpa)
 logging:

@@ -7,32 +7,35 @@ import com.food.ordering.system.domain.valueobject.ProductId;
 import com.food.ordering.system.domain.valueobject.RestaurantId;
 import com.food.ordering.system.order.service.domain.entity.Product;
 import com.food.ordering.system.order.service.domain.entity.Restaurant;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 public class RestaurantDataAccessMapper {
+
     public List<UUID> restaurantToRestaurantProducts(Restaurant restaurant) {
-        return restaurant.getProducts().stream()
+        return Optional.ofNullable(restaurant.getProducts()).orElseGet(List::of).stream()
                 .map(product -> product.getId().getValue())
-                .collect(Collectors.toList());
+                .toList();
     }
 
-    public Restaurant restaurantEntityToRestaurant(List<RestaurantEntity> restaurantEntities) {
-        RestaurantEntity restaurantEntity = restaurantEntities.stream()
+    public Restaurant restaurantEntityToRestaurant(@Nullable List<RestaurantEntity> restaurantEntities) {
+        List<RestaurantEntity> entities = Optional.ofNullable(restaurantEntities).orElseGet(List::of);
+        RestaurantEntity restaurantEntity = entities.stream()
                 .findFirst()
                 .orElseThrow(() -> new RestaurantDataAccessException("Restaurant could not be found!"));
 
-        List<Product> restaurantProducts = restaurantEntities.stream()
+        List<Product> restaurantProducts = entities.stream()
                 .map(entity ->
                         new Product(
                                 new ProductId(entity.getProductId()),
                                 entity.getProductName(),
                                 new Money(entity.getProductPrice())))
-                .collect(Collectors.toList());
+                .toList();
 
         return Restaurant.builder()
                 .restaurantId(new RestaurantId(restaurantEntity.getRestaurantId()))
