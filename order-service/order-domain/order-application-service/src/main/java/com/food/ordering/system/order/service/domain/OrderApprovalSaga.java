@@ -1,6 +1,8 @@
 package com.food.ordering.system.order.service.domain;
 
 import com.food.ordering.system.domain.outbox.OutboxStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
+import com.food.ordering.system.domain.saga.SagaStep;
 import com.food.ordering.system.domain.valueobject.OrderStatus;
 import com.food.ordering.system.order.service.domain.dto.message.RestaurantApprovalResponse;
 import com.food.ordering.system.order.service.domain.entity.Order;
@@ -11,8 +13,6 @@ import com.food.ordering.system.order.service.domain.outbox.model.approval.Order
 import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxMessage;
 import com.food.ordering.system.order.service.domain.outbox.scheduler.approval.ApprovalOutboxHelper;
 import com.food.ordering.system.order.service.domain.outbox.scheduler.payment.PaymentOutboxHelper;
-import com.food.ordering.system.domain.saga.SagaStatus;
-import com.food.ordering.system.domain.saga.SagaStep;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,11 +48,11 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
     @Override
     @Transactional
     public void process(RestaurantApprovalResponse restaurantApprovalResponse) {
+        String sagaId = restaurantApprovalResponse.getSagaId();
         approvalOutboxHelper
-                .getApprovalOutboxMessageBySagaIdAndSagaStatus(
-                        UUID.fromString(restaurantApprovalResponse.getSagaId()),
-                        SagaStatus.PROCESSING)
-                .ifPresentOrElse(orderApprovalOutboxMessage -> {
+                .getApprovalOutboxMessageBySagaIdAndSagaStatus(UUID.fromString(sagaId), SagaStatus.PROCESSING)
+                .ifPresentOrElse(
+                        orderApprovalOutboxMessage -> {
                             Order order = approveOrder(restaurantApprovalResponse);
                             SagaStatus sagaStatus = orderSagaHelper.orderStatusToSagaStatus(order.getOrderStatus());
 
@@ -63,49 +63,46 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
                             ));
 
                             paymentOutboxHelper.save(getUpdatedPaymentOutboxMessage(
-                                    restaurantApprovalResponse.getSagaId(),
+                                    sagaId,
                                     order.getOrderStatus(),
                                     sagaStatus
                             ));
                             log.info("Order with id: {} is approved", order.getId().getValue());
                         },
-                        //idempotency check, if message not present coz probably duplicated, we skip processing gracefully
-                        () -> log.info("An outbox message with saga id: {} is already processed!",
-                                restaurantApprovalResponse.getSagaId())
+                        () -> logAlreadyProcessedMessage(sagaId)
                 );
     }
 
     @Override
     @Transactional
     public void rollback(RestaurantApprovalResponse restaurantApprovalResponse) {
-        approvalOutboxHelper.getApprovalOutboxMessageBySagaIdAndSagaStatus(
-                        UUID.fromString(restaurantApprovalResponse.getSagaId()),
-                        SagaStatus.PROCESSING)
-                .ifPresentOrElse(orderApprovalOutboxMessage -> {
+        String sagaId = restaurantApprovalResponse.getSagaId();
+        UUID sagaUuid = UUID.fromString(sagaId);
+        approvalOutboxHelper
+                .getApprovalOutboxMessageBySagaIdAndSagaStatus(sagaUuid, SagaStatus.PROCESSING)
+                .ifPresentOrElse(
+                        orderApprovalOutboxMessage -> {
                             OrderCancelledEvent domainEvent = rollbackOrder(restaurantApprovalResponse);
-                            SagaStatus sagaStatus = orderSagaHelper.orderStatusToSagaStatus(
-                                    domainEvent.getOrder().getOrderStatus());
+                            OrderStatus orderStatus = domainEvent.getOrder().getOrderStatus();
+                            SagaStatus sagaStatus = orderSagaHelper.orderStatusToSagaStatus(orderStatus);
 
                             approvalOutboxHelper.save(getUpdatedApprovalOutboxMessage(
                                     orderApprovalOutboxMessage,
-                                    orderApprovalOutboxMessage.getOrderStatus(),
+                                    orderStatus,
                                     sagaStatus
                             ));
 
                             paymentOutboxHelper.savePaymentOutboxMessage(
                                     orderDataMapper.orderCancelledEventToOrderPaymentOutboxPayload(domainEvent),
-                                    domainEvent.getOrder().getOrderStatus(),
+                                    orderStatus,
                                     sagaStatus,
                                     OutboxStatus.STARTED,
-                                    UUID.fromString(restaurantApprovalResponse.getSagaId())
+                                    sagaUuid
                             );
                             log.info("Order with id: {} is cancelled", domainEvent.getOrder().getId().getValue());
                         },
-                        //idempotency check, if message not present coz probably duplicated, we skip processing gracefully
-                        () -> log.info("An outbox message with saga id: {} is already processed!",
-                                restaurantApprovalResponse.getSagaId()));
-
-
+                        () -> logAlreadyProcessedMessage(sagaId)
+                );
     }
 
     private Order approveOrder(RestaurantApprovalResponse restaurantApprovalResponse) {
@@ -119,7 +116,8 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
     private OrderCancelledEvent rollbackOrder(RestaurantApprovalResponse restaurantApprovalResponse) {
         log.info("Cancelling order with id: {}", restaurantApprovalResponse.getOrderId());
         Order order = orderSagaHelper.findOrder(restaurantApprovalResponse.getOrderId());
-        OrderCancelledEvent domainEvent = orderDomainService.cancelOrderPayment(order,
+        OrderCancelledEvent domainEvent = orderDomainService.cancelOrderPayment(
+                order,
                 restaurantApprovalResponse.getFailureMessages()
         );
         orderSagaHelper.saveOrder(order);
@@ -130,7 +128,6 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
             OrderApprovalOutboxMessage orderApprovalOutboxMessage,
             OrderStatus orderStatus,
             SagaStatus sagaStatus) {
-
         orderApprovalOutboxMessage.setProcessedAt(ZonedDateTime.now(ZoneId.of(UTC)));
         orderApprovalOutboxMessage.setOrderStatus(orderStatus);
         orderApprovalOutboxMessage.setSagaStatus(sagaStatus);
@@ -142,15 +139,20 @@ public class OrderApprovalSaga implements SagaStep<RestaurantApprovalResponse> {
             OrderStatus orderStatus,
             SagaStatus sagaStatus) {
         return paymentOutboxHelper.getPaymentOutboxMessageBySagaIdAndSagaStatus(
-                UUID.fromString(sagaId),
-                SagaStatus.PROCESSING
-        ).map(orderPaymentOutboxMessage -> {
+                        UUID.fromString(sagaId),
+                        SagaStatus.PROCESSING
+                )
+                .map(orderPaymentOutboxMessage -> {
                     orderPaymentOutboxMessage.setProcessedAt(ZonedDateTime.now(ZoneId.of(UTC)));
                     orderPaymentOutboxMessage.setOrderStatus(orderStatus);
                     orderPaymentOutboxMessage.setSagaStatus(sagaStatus);
                     return orderPaymentOutboxMessage;
-                }
-        ).orElseThrow(() -> new OrderDomainException("Payment outbox message cannot be found in " +
-                SagaStatus.PROCESSING.name() + " state"));
+                })
+                .orElseThrow(() -> new OrderDomainException("Payment outbox message cannot be found in " +
+                        SagaStatus.PROCESSING.name() + " state"));
+    }
+
+    private void logAlreadyProcessedMessage(String sagaId) {
+        log.info("An outbox message with saga id: {} is already processed!", sagaId);
     }
 }

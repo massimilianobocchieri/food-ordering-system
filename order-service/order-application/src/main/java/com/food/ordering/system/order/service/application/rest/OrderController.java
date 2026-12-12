@@ -8,7 +8,9 @@ import com.food.ordering.system.order.service.domain.ports.input.service.OrderAp
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.UUID;
 
 @Slf4j
@@ -28,12 +30,20 @@ public class OrderController {
                 createOrderCommand.getRestaurantId());
         CreateOrderResponse createOrderResponse = orderApplicationService.createOrder(createOrderCommand);
         log.info("Order created with tracking id: {}", createOrderResponse.getOrderTrackingId());
-        return ResponseEntity.ok(createOrderResponse);
+
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{trackingId}")
+                .buildAndExpand(createOrderResponse.getOrderTrackingId())
+                .toUri();
+
+        return ResponseEntity.created(location).body(createOrderResponse);
     }
 
     @GetMapping("/{trackingId}")
     public ResponseEntity<TrackOrderResponse> getOrderByTrackingId(@PathVariable UUID trackingId) {
-        TrackOrderResponse trackOrderResponse = orderApplicationService.trackOrder(TrackOrderQuery.builder().orderTrackingId(trackingId).build());
+        TrackOrderResponse trackOrderResponse = orderApplicationService.trackOrder(
+                TrackOrderQuery.builder().orderTrackingId(trackingId).build());
         log.info("Returning order status with tracking id: {}", trackOrderResponse.getOrderTrackingId());
         return ResponseEntity.ok(trackOrderResponse);
     }

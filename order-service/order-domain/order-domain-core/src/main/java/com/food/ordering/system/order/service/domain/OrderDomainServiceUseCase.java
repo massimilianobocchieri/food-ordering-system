@@ -15,6 +15,8 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -45,7 +47,7 @@ public class OrderDomainServiceUseCase implements OrderDomainService {
 
     @Override
     public OrderCancelledEvent cancelOrderPayment(Order order, List<String> failureMessages) {
-        order.intCancel(failureMessages);
+        order.initCancel(failureMessages);
         log.info("Order payment is cancelling for id: {}", order.getId().getValue());
         return new OrderCancelledEvent(order, ZonedDateTime.now(ZoneId.of(DomainConstants.UTC)));
     }
@@ -64,11 +66,17 @@ public class OrderDomainServiceUseCase implements OrderDomainService {
     }
 
     private void setOrderProductInformation(Order order, Restaurant restaurant) {
-        Map<ProductId, Product> restaurantProductByProductId = restaurant.getProducts().stream().collect(Collectors.toMap(Product::getId, p -> p));
+        Map<ProductId, Product> restaurantProductByProductId = restaurant.getProducts().stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
 
         order.getItems().forEach(orderItem -> {
             Product currentProduct = orderItem.getProduct();
-            Product restaurantProduct = restaurantProductByProductId.get(currentProduct.getId());
+            Product restaurantProduct = Optional.ofNullable(restaurantProductByProductId.get(currentProduct.getId()))
+                    .orElseThrow(() -> new OrderDomainException(String.format(
+                            "Product with id: %s is not available in restaurant with id: %s",
+                            currentProduct.getId().getValue(),
+                            restaurant.getId().getValue())));
+
             currentProduct.updateWithConfirmedNameAndPrice(restaurantProduct.getName(), restaurantProduct.getPrice());
         });
     }

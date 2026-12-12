@@ -1,11 +1,10 @@
 package com.food.ordering.system.order.service.domain.entity;
 
 import com.food.ordering.system.domain.entity.BaseEntity;
+import com.food.ordering.system.domain.exception.DomainValidationException;
 import com.food.ordering.system.domain.valueobject.Money;
 import com.food.ordering.system.domain.valueobject.OrderId;
 import com.food.ordering.system.order.service.domain.valueobject.OrderItemId;
-
-import java.math.BigDecimal;
 
 public class OrderItem extends BaseEntity<OrderItemId> {
     private OrderId orderId;
@@ -15,11 +14,13 @@ public class OrderItem extends BaseEntity<OrderItemId> {
     private final Money subTotal;
 
     void initializeOrderItem(OrderId orderId, OrderItemId orderItemId) {
+        requireNonNull(orderId, "OrderId cannot be null");
+        requireNonNull(orderItemId, "OrderItemId cannot be null");
         this.orderId = orderId;
         setId(orderItemId);
     }
 
-    boolean isPriceValid(){
+    boolean isPriceValid() {
         return price.isGreaterThanZero() &&
                 price.equals(product.getPrice()) &&
                 price.multiply(quantity).equals(subTotal);
@@ -27,10 +28,24 @@ public class OrderItem extends BaseEntity<OrderItemId> {
 
     private OrderItem(Builder builder) {
         super.setId(builder.orderItemId);
-        product = builder.product;
-        quantity = builder.quantity;
-        price = builder.price;
-        subTotal = builder.subTotal;
+        product = requireNonNull(builder.product, "Product cannot be null");
+        quantity = requirePositiveQuantity(builder.quantity);
+        price = requireNonNull(builder.price, "Price cannot be null");
+        subTotal = requireNonNull(builder.subTotal, "SubTotal cannot be null");
+    }
+
+    private static <T> T requireNonNull(T value, String message) {
+        if (value == null) {
+            throw new DomainValidationException(message);
+        }
+        return value;
+    }
+
+    private static int requirePositiveQuantity(int quantity) {
+        if (quantity <= 0) {
+            throw new DomainValidationException("Order item quantity must be greater than zero");
+        }
+        return quantity;
     }
 
     public static Builder builder() {
@@ -56,7 +71,6 @@ public class OrderItem extends BaseEntity<OrderItemId> {
     public Money getSubTotal() {
         return subTotal;
     }
-
 
     public static final class Builder {
         private OrderItemId orderItemId;

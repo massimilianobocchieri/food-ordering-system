@@ -7,6 +7,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.List;
+import java.util.Objects;
+
 @Slf4j
 @Validated
 @Service
@@ -24,11 +27,11 @@ public class PaymentResponseMessageListenerImpl implements PaymentResponseMessag
         log.info("Order Payment process operation is completed for orderId: {}", paymentResponse.getOrderId());
     }
 
-    @Override
     public void paymentCancelled(PaymentResponse paymentResponse) {
         orderPaymentSaga.rollback(paymentResponse);
         log.info("Order is roll backed for order id: {} with failure messages: {}",
                 paymentResponse.getOrderId(),
-                String.join(Order.FAILURE_MESSAGE_DELIMITER, paymentResponse.getFailureMessages()));
+                String.join(Order.FAILURE_MESSAGE_DELIMITER,
+                        Objects.requireNonNullElse(paymentResponse.getFailureMessages(), List.of())));
     }
 }

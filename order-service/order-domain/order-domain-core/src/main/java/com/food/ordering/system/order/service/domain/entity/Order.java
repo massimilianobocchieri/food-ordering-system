@@ -1,14 +1,14 @@
 package com.food.ordering.system.order.service.domain.entity;
 
 import com.food.ordering.system.domain.entity.AggregateRoot;
+import com.food.ordering.system.domain.exception.DomainValidationException;
 import com.food.ordering.system.domain.valueobject.*;
 import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
 import com.food.ordering.system.order.service.domain.valueobject.OrderItemId;
 import com.food.ordering.system.order.service.domain.valueobject.StreetAddress;
 import com.food.ordering.system.order.service.domain.valueobject.TrackingId;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public class Order extends AggregateRoot<OrderId> {
 
@@ -51,18 +51,24 @@ public class Order extends AggregateRoot<OrderId> {
         orderStatus = OrderStatus.APPROVED;
     }
 
-    public void intCancel(List<String> failureMessages) {
+    public void initCancel(List<String> failureMessages) {
         if (orderStatus != OrderStatus.PAID)
-            throw new OrderDomainException("Order status is not in correct state for intCancel operation!");
+            throw new OrderDomainException("Order status is not in correct state for initCancel operation!");
         orderStatus = OrderStatus.CANCELLING;
         updateFailureMessages(failureMessages);
     }
 
     private void updateFailureMessages(List<String> failureMessages) {
-        if (this.failureMessages == null)
-            this.failureMessages = failureMessages;
-        else if (this.failureMessages != null && failureMessages != null)
-            this.failureMessages.addAll(failureMessages.stream().filter(message -> !message.isEmpty()).toList());
+        if (failureMessages == null) {
+            return;
+        }
+        if (this.failureMessages == null) {
+            this.failureMessages = new ArrayList<>();
+        }
+        this.failureMessages.addAll(failureMessages.stream()
+                .filter(Objects::nonNull)
+                .filter(message -> !message.isBlank())
+                .toList());
     }
 
     public void cancel(List<String> failureMessages) {
@@ -108,18 +114,32 @@ public class Order extends AggregateRoot<OrderId> {
                     orderItem.getPrice().getAmount(), orderItem.getProduct().getId().getValue()));
     }
 
-
     private Order(Builder builder) {
         super.setId(builder.orderId);
-        customerId = builder.customerId;
-        restaurantId = builder.restaurantId;
-        deliveryAddress = builder.deliveryAddress;
-        price = builder.price;
-        items = builder.items;
+        customerId = requireNonNull(builder.customerId, "CustomerId cannot be null");
+        restaurantId = requireNonNull(builder.restaurantId, "RestaurantId cannot be null");
+        deliveryAddress = requireNonNull(builder.deliveryAddress, "DeliveryAddress cannot be null");
+        price = requireNonNull(builder.price, "Price cannot be null");
+        items = requireNonEmptyItems(builder.items);
         trackingId = builder.trackingId;
         orderStatus = builder.orderStatus;
-        failureMessages = builder.failureMessages;
+        failureMessages = new ArrayList<>();
+        updateFailureMessages(builder.failureMessages);
         orderPreferences = builder.orderPreferences;
+    }
+
+    private static <T> T requireNonNull(T value, String message) {
+        if (value == null) {
+            throw new DomainValidationException(message);
+        }
+        return value;
+    }
+
+    private static List<OrderItem> requireNonEmptyItems(List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            throw new DomainValidationException("Order items cannot be null or empty");
+        }
+        return List.copyOf(items);
     }
 
     public static Builder builder() {
@@ -155,7 +175,7 @@ public class Order extends AggregateRoot<OrderId> {
     }
 
     public List<String> getFailureMessages() {
-        return failureMessages;
+        return Collections.unmodifiableList(failureMessages);
     }
 
     public OrderPreferences getOrderPreferences() {
@@ -176,7 +196,6 @@ public class Order extends AggregateRoot<OrderId> {
 
         private Builder() {
         }
-
 
         public Builder orderId(OrderId val) {
             orderId = val;

@@ -6,12 +6,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.food.ordering.system.domain.outbox.OutboxStatus;
+import com.food.ordering.system.domain.saga.SagaStatus;
 import com.food.ordering.system.domain.valueobject.*;
 import com.food.ordering.system.order.service.dataaccess.outbox.exception.OutboxDataAccessException;
 import com.food.ordering.system.order.service.dataaccess.outbox.payment.entity.PaymentOutboxEntity;
 import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxMessage;
 import com.food.ordering.system.order.service.domain.outbox.model.payment.OrderPaymentOutboxPayload;
-import com.food.ordering.system.domain.saga.SagaStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -63,7 +63,7 @@ class PaymentOutboxDataAccessMapperTest {
                 () -> assertEquals(ID, outboxEntity.getId()),
                 () -> assertEquals(SAGA_ID, outboxEntity.getSagaId()),
                 () -> assertEquals(CREATED_AT, outboxEntity.getCreatedAt()),
-                () -> assertNull(outboxEntity.getProcessedAt()),
+                () -> assertEquals(PROCESSED_AT, outboxEntity.getProcessedAt()),
                 () -> assertEquals(SAGA_STATUS, outboxEntity.getSagaStatus()),
                 () -> assertEquals(ORDER_STATUS, outboxEntity.getOrderStatus()),
                 () -> assertEquals(OUTBOX_STATUS, outboxEntity.getOutboxStatus()),
@@ -85,7 +85,7 @@ class PaymentOutboxDataAccessMapperTest {
                 () -> assertEquals(original.getId(), reconstructed.getId()),
                 () -> assertEquals(original.getSagaId(), reconstructed.getSagaId()),
                 () -> assertEquals(original.getCreatedAt(), reconstructed.getCreatedAt()),
-                () -> assertNull(reconstructed.getProcessedAt()),
+                () -> assertEquals(original.getProcessedAt(), reconstructed.getProcessedAt()),
                 () -> assertEquals(original.getType(), reconstructed.getType()),
                 () -> assertEquals(original.getSagaStatus(), reconstructed.getSagaStatus()),
                 () -> assertEquals(original.getOrderStatus(), reconstructed.getOrderStatus()),

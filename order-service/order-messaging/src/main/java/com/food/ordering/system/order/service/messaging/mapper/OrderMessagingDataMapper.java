@@ -12,6 +12,8 @@ import debezium.payment.order_outbox.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 @Component
 public class OrderMessagingDataMapper {
@@ -27,7 +29,7 @@ public class OrderMessagingDataMapper {
                 .price(paymentOrderEventPayload.price())
                 .createdAt(Instant.parse(paymentResponseAvroModel.getCreatedAt()))
                 .paymentStatus(PaymentStatus.valueOf(paymentOrderEventPayload.paymentStatus()))
-                .failureMessages(paymentOrderEventPayload.failureMessages())
+                .failureMessages(Optional.ofNullable(paymentOrderEventPayload.failureMessages()).orElseGet(List::of))
                 .build();
     }
 
@@ -41,7 +43,7 @@ public class OrderMessagingDataMapper {
                 .restaurantId(restaurantOrderEventPayload.restaurantId())
                 .createdAt(Instant.parse(restaurantApprovalResponseAvroModel.getCreatedAt()))
                 .orderApprovalStatus(OrderApprovalStatus.valueOf(restaurantOrderEventPayload.orderApprovalStatus()))
-                .failureMessages(restaurantOrderEventPayload.failureMessages())
+                .failureMessages(Optional.ofNullable(restaurantOrderEventPayload.failureMessages()).orElseGet(List::of))
                 .build();
     }
 

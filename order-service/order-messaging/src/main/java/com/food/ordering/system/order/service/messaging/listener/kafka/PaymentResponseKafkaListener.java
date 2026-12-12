@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 import static com.food.ordering.system.order.service.domain.entity.Order.FAILURE_MESSAGE_DELIMITER;
 
@@ -48,12 +49,12 @@ public class PaymentResponseKafkaListener implements KafkaConsumer<Envelope> {
                         @Header(KafkaHeaders.RECEIVED_PARTITION) List<Integer> partitions,
                         @Header(KafkaHeaders.OFFSET) List<Long> offsets) {
         log.info("{} number of payment responses received!",
-                messages.stream().filter(message -> message.getBefore() == null
-                                && message.getOp().equals(DebeziumOp.CREATE.getValue()))
-                        .toList().size());
+                messages.stream()
+                        .filter(this::isDebeziumCreateEvent)
+                        .count());
 
         messages.forEach(avroModel -> {
-            if (avroModel.getBefore() == null && avroModel.getOp().equals(DebeziumOp.CREATE.getValue())) {
+            if (isDebeziumCreateEvent(avroModel)) {
                 log.info("Incoming message in PaymentResponseKafkaListener: {}", avroModel);
                 Value paymentResponseAvroModel = avroModel.getAfter();
                 PaymentOrderEventPayload paymentOrderEventPayload = kafkaMessageHelper
@@ -62,39 +63,53 @@ public class PaymentResponseKafkaListener implements KafkaConsumer<Envelope> {
                 try {
                     if (PaymentStatus.COMPLETED.name().equals(paymentResponseAvroModel.getPaymentStatus())) {
                         log.info("Processing successful payment for order id: {}", paymentOrderEventPayload.orderId());
-                        paymentResponseMessageListener.paymentCompleted(orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(paymentOrderEventPayload,
-                                paymentResponseAvroModel));
+                        paymentResponseMessageListener.paymentCompleted(
+                                orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(
+                                        paymentOrderEventPayload, paymentResponseAvroModel));
                     } else if (PaymentStatus.CANCELLED.name().equals(paymentResponseAvroModel.getPaymentStatus()) ||
                             PaymentStatus.FAILED.name().equals(paymentResponseAvroModel.getPaymentStatus())) {
+                        String failureMessages = String.join(FAILURE_MESSAGE_DELIMITER,
+                                Optional.ofNullable(paymentOrderEventPayload.failureMessages()).orElseGet(List::of));
                         log.info("Processing unsuccessful payment for order id: {}, with failure messages: {}",
-                                paymentOrderEventPayload.orderId(),
-                                String.join(FAILURE_MESSAGE_DELIMITER, paymentOrderEventPayload.failureMessages()));
-                        paymentResponseMessageListener.paymentCancelled(orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(paymentOrderEventPayload,
-                                paymentResponseAvroModel));
+                                paymentOrderEventPayload.orderId(), failureMessages);
+                        paymentResponseMessageListener.paymentCancelled(
+                                orderMessagingDataMapper.paymentResponseAvroModelToPaymentResponse(
+                                        paymentOrderEventPayload, paymentResponseAvroModel));
                     }
                 } catch (OptimisticLockingFailureException optimisticLockingFailureException) {
-                    //NO-OP for optimistic lock. This means another thread finished the work on the order aggregate
-                    // do not throw error to prevent reading the data from kafka again (kafka on error retries reading again)
+                    // NO-OP for optimistic lock: another thread already updated the order aggregate
                     log.error("Optimistic locking exception in PaymentResponseKafkaListener for order id: {}",
                             paymentOrderEventPayload.orderId());
                 } catch (OrderNotFoundException orderNotFoundException) {
-                    //NO-OP for OrderNotFoundException.
+                    // NO-OP for OrderNotFoundException
                     log.error("No order found for order id: {}",
                             paymentOrderEventPayload.orderId());
                 } catch (DataAccessException dataAccessException) {
-                    SQLException sqlException = (SQLException) dataAccessException.getRootCause();
-                    if (sqlException != null &&
-                            sqlException.getSQLState() != null &&
-                            sqlException.getSQLState().equals(PSQLState.UNIQUE_VIOLATION.getState()))
-                        //NO-OP unique constraint exception - this is related to the outbox table/item
-                        //coz in distributed system that message might be published twice by payment scheduler or debezium
-                        //coz of network failure, component crash with no commit
-                        log.error("Caught unique constraint exception with sql state: {}" +
-                                        "in PaymentResponseKafkaListener for order id: {}",
-                                sqlException.getSQLState(), paymentOrderEventPayload.orderId());
+                    handleDataAccessException(dataAccessException, paymentOrderEventPayload.orderId());
                 }
             }
-
         });
+    }
+
+    private boolean isDebeziumCreateEvent(Envelope envelope) {
+        return envelope.getBefore() == null
+                && DebeziumOp.CREATE.getValue().equals(envelope.getOp());
+    }
+
+    private void handleDataAccessException(DataAccessException dataAccessException, String orderId) {
+        if (isUniqueConstraintViolation(dataAccessException)) {
+            // NO-OP: duplicate outbox delivery in at-least-once Kafka/Debezium flow
+            log.warn("Duplicate outbox event ignored (PostgreSQL UNIQUE_VIOLATION {}) for order id: {}",
+                    PSQLState.UNIQUE_VIOLATION.getState(), orderId);
+            return;
+        }
+        log.error("Transient database error while processing payment response for order id: {}; triggering Kafka retry",
+                orderId, dataAccessException);
+        throw dataAccessException;
+    }
+
+    private boolean isUniqueConstraintViolation(DataAccessException exception) {
+        return exception.getRootCause() instanceof SQLException sqlException
+                && PSQLState.UNIQUE_VIOLATION.getState().equals(sqlException.getSQLState());
     }
 }
