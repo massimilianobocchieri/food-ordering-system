@@ -9,3 +9,7 @@ kafka-config:
 
 kafka-consumer-config:
   auto-startup: false
+
+management:
+  tracing:
+    enabled: false

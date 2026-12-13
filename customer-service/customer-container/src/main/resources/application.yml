@@ -2,6 +2,8 @@ server:
   port: 8184
 
 spring:
+  application:
+    name: customer-service
   datasource:
     url: jdbc:postgresql://localhost:5432/postgres?currentSchema=customer&binaryTransfer=true&reWriteBatchedInserts=true
     username: postgres
@@ -25,9 +27,16 @@ spring:
       hibernate:
         format_sql: true # Formatta l'SQL su più righe leggibili
         default_schema: customer
+  kafka:
+    template:
+      observation-enabled: true
+    listener:
+      observation-enabled: true
 
 # 3. Livello di Log (deve stare a livello root, NON dentro spring.jpa)
 logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
   level:
     root: WARN
     com.food.ordering.system: INFO
@@ -52,3 +61,21 @@ kafka-producer-config:
   linger-ms: 5
   request-timeout-ms: 60000
   retry-count: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0 # Sample 100% of requests in local/dev environment
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    metrics:
+      export:
+        enabled: false # Prometheus scrapes /actuator/prometheus directly
