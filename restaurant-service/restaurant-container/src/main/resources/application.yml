@@ -2,6 +2,8 @@ server:
   port: 8183
 
 spring:
+  application:
+    name: restaurant-service
   datasource:
     # Rimosso currentSchema=order per consentire il DROP/CREATE dello schema
     url: jdbc:postgresql://localhost:5432/postgres?currentSchema=restaurant&binaryTransfer=true&reWriteBatchedInserts=true
@@ -27,8 +29,15 @@ spring:
       hibernate:
         default_schema: restaurant
         format_sql: true
+  kafka:
+    template:
+      observation-enabled: true
+    listener:
+      observation-enabled: true
 
 logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
   level:
     root: WARN
     com.food.ordering.system: INFO
@@ -72,3 +81,21 @@ kafka-consumer-config:
   max-partition-fetch-bytes-default: 1048576
   max-partition-fetch-bytes-boost-factor: 1
   poll-timeout-ms: 150
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0 # Sample 100% of requests in local/dev environment
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    metrics:
+      export:
+        enabled: false # Prometheus scrapes /actuator/prometheus directly

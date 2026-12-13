@@ -1,0 +1,23 @@
+services:
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    container_name: food-ordering-observability
+    ports:
+      - "3000:3000"   # Grafana UI (user: admin / pass: admin)
+      - "4317:4317"   # OTLP gRPC (Traces, Metrics, Logs)
+      - "4318:4318"   # OTLP HTTP (Traces, Metrics, Logs)
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_lgtm_data:/data
+    networks:
+      - ${GLOBAL_NETWORK:-kafka}
+
+volumes:
+  grafana_lgtm_data:
+    driver: local
+
+networks:
+  kafka:
+    external: true
