@@ -38,6 +38,9 @@
         <lombok.version>1.18.42</lombok.version>
         <archunit.version>1.4.0</archunit.version>
         <jacoco-maven-plugin.version>0.8.12</jacoco-maven-plugin.version>
+        <sonar.organization>massimilianobocchieri</sonar.organization>
+        <sonar.projectKey>massimilianobocchieri_food-ordering-system</sonar.projectKey>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <argLine/>
     </properties>
 
