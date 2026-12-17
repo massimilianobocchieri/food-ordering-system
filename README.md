@@ -1,5 +1,9 @@
 # Food Ordering System — Event-Driven Microservices & DDD
 
+[![Java CI with Maven](https://github.com/massimilianobocchieri/food-ordering-system/actions/workflows/ci.yml/badge.svg)](https://github.com/massimilianobocchieri/food-ordering-system/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=massimilianobocchieri_food-ordering-system&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=massimilianobocchieri_food-ordering-system)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=massimilianobocchieri_food-ordering-system&metric=coverage)](https://sonarcloud.io/summary/new_code?id=massimilianobocchieri_food-ordering-system)
+
 A distributed, event-driven microservices architecture built with **Java 21** and **Spring Boot 3.5**, implementing **Domain-Driven Design (DDD)**, **Clean / Hexagonal Architecture**, **SAGA Orchestration**, **CQRS**, and the **Transactional Outbox Pattern** with **Debezium CDC**.
 
 > **Context & Attribution:** Built upon the reference implementation from Ali Gelenler's Udemy course (*"Microservices: Clean Architecture, DDD, SAGA, Outbox & Kafka"*) — see [agelenler/food-ordering-system](https://github.com/agelenler/food-ordering-system).
