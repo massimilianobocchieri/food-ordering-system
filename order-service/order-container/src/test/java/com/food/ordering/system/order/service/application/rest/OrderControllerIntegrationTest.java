@@ -27,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -35,6 +36,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -113,7 +115,11 @@ public class OrderControllerIntegrationTest {
                 .removeIngredients(List.of("onion", "garlic"))
                 .specialInstructions("Extra crispy")
                 .build();
-        when(orderNoteInterpreter.interpret(anyString())).thenReturn(interpreted);
+        AtomicReference<Boolean> transactionActiveDuringInterpret = new AtomicReference<>();
+        when(orderNoteInterpreter.interpret(anyString())).thenAnswer(invocation -> {
+            transactionActiveDuringInterpret.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return interpreted;
+        });
 
         CreateOrderCommand command = validCreateOrderCommand(
                 CUSTOMER_ID,
@@ -138,6 +144,9 @@ public class OrderControllerIntegrationTest {
         assertNotNull(savedOrder.get().getOrderPreferences());
         assertEquals(List.of("onion", "garlic"), savedOrder.get().getOrderPreferences().removeIngredients());
         assertEquals("Extra crispy", savedOrder.get().getOrderPreferences().specialInstructions());
+        assertNotNull(transactionActiveDuringInterpret.get(), "orderNoteInterpreter.interpret was not invoked");
+        assertFalse(transactionActiveDuringInterpret.get(),
+                "AI order note interpretation must run outside the DB transaction");
     }
 
     @Test

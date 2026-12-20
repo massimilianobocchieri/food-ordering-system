@@ -1,6 +1,8 @@
 package com.food.ordering.system.order.service.domain;
 
+import com.food.ordering.system.domain.outbox.OutboxStatus;
 import com.food.ordering.system.domain.valueobject.OrderPreferences;
+import com.food.ordering.system.domain.valueobject.OrderStatus;
 import com.food.ordering.system.order.service.domain.dto.create.CreateOrderCommand;
 import com.food.ordering.system.order.service.domain.entity.Customer;
 import com.food.ordering.system.order.service.domain.entity.Order;
@@ -8,7 +10,7 @@ import com.food.ordering.system.order.service.domain.entity.Restaurant;
 import com.food.ordering.system.order.service.domain.event.OrderCreatedEvent;
 import com.food.ordering.system.order.service.domain.exception.OrderDomainException;
 import com.food.ordering.system.order.service.domain.mapper.OrderDataMapper;
-import com.food.ordering.system.order.service.domain.ports.output.ai.order.noteinterpreter.OrderNoteInterpreter;
+import com.food.ordering.system.order.service.domain.outbox.scheduler.payment.PaymentOutboxHelper;
 import com.food.ordering.system.order.service.domain.ports.output.repository.CustomerRepository;
 import com.food.ordering.system.order.service.domain.ports.output.repository.OrderRepository;
 import com.food.ordering.system.order.service.domain.ports.output.repository.RestaurantRepository;
@@ -33,46 +35,49 @@ public class OrderCreateHelper {
 
     private final OrderDataMapper orderDataMapper;
 
-    private final OrderNoteInterpreter orderNoteInterpreter;
+    private final PaymentOutboxHelper paymentOutboxHelper;
+
+    private final OrderSagaHelper orderSagaHelper;
 
     public OrderCreateHelper(OrderDomainService orderDomainService,
                              OrderRepository orderRepository,
                              CustomerRepository customerRepository,
                              RestaurantRepository restaurantRepository,
                              OrderDataMapper orderDataMapper,
-                             OrderNoteInterpreter orderNoteInterpreter) {
+                             PaymentOutboxHelper paymentOutboxHelper,
+                             OrderSagaHelper orderSagaHelper) {
         this.orderDomainService = orderDomainService;
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.restaurantRepository = restaurantRepository;
         this.orderDataMapper = orderDataMapper;
-        this.orderNoteInterpreter = orderNoteInterpreter;
+        this.paymentOutboxHelper = paymentOutboxHelper;
+        this.orderSagaHelper = orderSagaHelper;
     }
 
     @Transactional
-    public OrderCreatedEvent persistOrder(CreateOrderCommand createOrderCommand) {
+    public OrderCreatedEvent persistOrderAndPaymentOutbox(CreateOrderCommand createOrderCommand,
+                                                          OrderPreferences orderPreferences) {
         checkCustomer(createOrderCommand.getCustomerId());
         Restaurant restaurant = checkRestaurant(createOrderCommand);
         Order order = orderDataMapper.createOrderCommandToOrder(createOrderCommand);
-        updateOrderPreferences(createOrderCommand, order);
+        order.updateOrderPreferences(orderPreferences);
         OrderCreatedEvent orderCreatedEvent = orderDomainService.validateAndInitiateOrder(order, restaurant);
         saveOrder(order);
+        savePaymentRequestToOutBox(orderCreatedEvent);
         log.info("Order is created with id: {}", orderCreatedEvent.getOrder().getId().getValue());
         return orderCreatedEvent;
     }
 
-    private void updateOrderPreferences(CreateOrderCommand createOrderCommand, Order order) {
-        String orderNotes = createOrderCommand.getOrderNotes();
-        if (orderNotes == null || orderNotes.isEmpty()) {
-            order.updateOrderPreferences(OrderPreferences.builder().build());
-        } else {
-            try {
-                order.updateOrderPreferences(orderNoteInterpreter.interpret(orderNotes));
-            } catch (Exception e) {
-                log.warn("Encountered error in AI Order Note Interpreter. Skipping order notes!");
-                order.updateOrderPreferences(OrderPreferences.builder().build());
-            }
-        }
+    private void savePaymentRequestToOutBox(OrderCreatedEvent orderCreatedEvent) {
+        OrderStatus orderStatus = orderCreatedEvent.getOrder().getOrderStatus();
+        paymentOutboxHelper.savePaymentOutboxMessage(orderDataMapper
+                        .orderCreatedEventToOrderPaymentOutboxPayload(orderCreatedEvent),
+                orderStatus,
+                orderSagaHelper.orderStatusToSagaStatus(orderStatus),
+                OutboxStatus.STARTED,
+                UUID.randomUUID()
+        );
     }
 
     private void checkCustomer(UUID customerId) {
