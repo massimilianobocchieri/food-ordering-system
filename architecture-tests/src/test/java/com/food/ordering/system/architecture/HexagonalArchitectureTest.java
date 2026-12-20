@@ -47,6 +47,16 @@ class HexagonalArchitectureTest {
                     .because("Persistence, JSON serialization, and messaging frameworks belong exclusively in outer adapters.");
 
     @ArchTest
+    static final ArchRule domain_layer_should_not_depend_on_logging_implementations =
+            noClasses()
+                    .that().resideInAPackage("..domain..")
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "ch.qos.logback..",
+                            "org.springframework.boot.logging.."
+                    )
+                    .because("Domain and application-service layers may only log through the slf4j-api facade, never a concrete logging implementation.");
+
+    @ArchTest
     static final ArchRule domain_layer_should_not_host_jpa_entities_or_schedulers =
             noClasses()
                     .that().resideInAPackage("..domain..")
