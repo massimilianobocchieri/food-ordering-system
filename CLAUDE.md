@@ -6,11 +6,12 @@
 - **Strict Dependency Rule:** `*-domain-core` modules MUST remain pure Java. Never introduce Spring annotations (`@Service`, `@Component`, `@Transactional`), JPA `@Entity`, or Jackson annotations inside `domain-core`.
 
 ## Coding Conventions
-- **Java 21 Idioms:** Prefer Java `record` for DTOs, value objects, commands, and domain events. Use compact constructors in domain value objects to enforce invariants.
-- **Dependency Injection:** Always use constructor injection with `private final` fields in production code (never field `@Autowired`).
-- **Transactions:** Place `@Transactional` only at the application service / use-case boundary (`*-application-service`), never in controllers or repositories.
-- **Testing:** Use JUnit 5 + Mockito for unit tests; use Testcontainers (real PostgreSQL/Kafka, never H2) for integration tests.
-- **Comments:** Do NOT add comments inside code unless strictly necessary to explain a non-obvious invariant or workaround.
+- Java 21 Idioms: Prefer Java record for DTOs, value objects, commands, and domain events. Use compact constructors in domain value objects to enforce invariants.
+  - Intentional exceptions: keep `BaseId` hierarchy, `Money`, and `StreetAddress` as `class` (records cannot extend classes; `Money` and `StreetAddress` override `equals`/`hashCode` with domain-specific semantics). Keep existing Lombok `@Builder` DTOs as immutable classes to avoid unnecessary refactoring churn (`getXxx()` → `xxx()`).
+- Dependency Injection: Always use constructor injection with private final fields in production code (never field @Autowired).
+- Transactions: Place @Transactional only at the application service / use-case boundary (*-application-service), never in controllers or repositories.
+- Testing: Use JUnit 5 + Mockito for unit tests; use Testcontainers (real PostgreSQL/Kafka, never H2) for integration tests.
+- Comments: Do NOT add comments inside code unless strictly necessary to explain a non-obvious invariant or workaround.
 
 ## Concurrency & Virtual Threads
 - **Virtual threads are enabled:** Java 21 virtual threads are on (`spring.threads.virtual.enabled: true`) in all four `*-container` services (`order`, `payment`, `restaurant`, `customer`).
