@@ -23,3 +23,10 @@
 - **Single module unit tests (fast feedback):** `mvn test -pl order-service/order-domain/order-domain-core`
 - **Compile without running tests:** `mvn test-compile`
 - **Architecture fitness check:** Run `mvn test -pl architecture-tests -Dtest=HexagonalArchitectureTest` whenever adding or moving classes, changing cross-module imports/dependencies, modifying any `pom.xml`, or touching `*-domain-core` / `*-application-service` boundaries. Skip it for docs-only or YAML-only edits.
+
+## Cost & Tooling Hygiene
+- **Search before reading:** Always use targeted search (`rg` / `git grep`) before reading full files.
+- **Minimal context:** Read only the files strictly relevant to the current task; do not scan unrelated modules.
+- **No unsolicited builds:** Do NOT run `mvn test` or `mvn verify` unless explicitly requested. Prefer targeted single-module commands when verification is needed.
+- **Audit first:** For exploratory or cleanup tasks, report findings in read-only mode before modifying any file.
+- **Concise output:** Keep responses brief and do not repeat large diffs or full file contents unnecessarily.
