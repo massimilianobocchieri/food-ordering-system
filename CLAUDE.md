@@ -30,3 +30,4 @@
 - **No unsolicited builds:** Do NOT run `mvn test` or `mvn verify` unless explicitly requested. Prefer targeted single-module commands when verification is needed.
 - **Audit first:** For exploratory or cleanup tasks, report findings in read-only mode before modifying any file.
 - **Concise output:** Keep responses brief and do not repeat large diffs or full file contents unnecessarily.
+- **Logging dependencies:** All modules inherit only `slf4j-api` at compile scope; `logback-classic` is `test` scope at root, and runtime logging comes transitively from Spring Boot starters in container/app modules.
