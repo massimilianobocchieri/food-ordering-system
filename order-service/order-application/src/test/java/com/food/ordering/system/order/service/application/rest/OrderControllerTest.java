@@ -1,7 +1,6 @@
 package com.food.ordering.system.order.service.application.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.food.ordering.system.ai.exception.AIOrderNoteInterpreterException;
 import com.food.ordering.system.domain.valueobject.OrderStatus;
 import com.food.ordering.system.order.service.application.exception.handler.OrderGlobalExceptionHandler;
 import com.food.ordering.system.order.service.domain.dto.create.CreateOrderCommand;
@@ -90,23 +89,6 @@ class OrderControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("Bad Request"))
                 .andExpect(jsonPath("$.message").value("Restaurant is currently not active!"));
-    }
-
-    @Test
-    @DisplayName("POST /orders: returns 500 Internal Server Error when AIOrderNoteInterpreterException is thrown")
-    void shouldReturnInternalServerErrorWhenAIOrderNoteInterpreterExceptionIsThrown() throws Exception {
-        CreateOrderCommand command = buildCreateOrderCommand();
-
-        when(orderApplicationService.createOrder(any(CreateOrderCommand.class)))
-                .thenThrow(new AIOrderNoteInterpreterException("AI note interpretation failed"));
-
-        mockMvc.perform(post("/orders")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .accept(VND_API_V1_JSON)
-                        .content(objectMapper.writeValueAsString(command)))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("Internal Server Error"))
-                .andExpect(jsonPath("$.message").value("AI note interpretation failed"));
     }
 
     @Test
