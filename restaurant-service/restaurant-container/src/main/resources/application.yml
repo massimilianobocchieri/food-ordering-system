@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: restaurant-service
+  threads:
+    virtual:
+      enabled: true
   datasource:
     # Rimosso currentSchema=order per consentire il DROP/CREATE dello schema
     url: jdbc:postgresql://localhost:5432/postgres?currentSchema=restaurant&binaryTransfer=true&reWriteBatchedInserts=true
