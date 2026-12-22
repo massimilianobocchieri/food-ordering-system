@@ -32,3 +32,21 @@
 - **Audit first:** For exploratory or cleanup tasks, report findings in read-only mode before modifying any file.
 - **Concise output:** Keep responses brief and do not repeat large diffs or full file contents unnecessarily.
 - **Logging dependencies:** Root inherits only `slf4j-api` at compile scope; `logback-classic` is `test`-scoped only in the 4 `*-domain-core` modules, and runtime logging comes transitively from Spring Boot starters in container/app modules.
+
+## Upcoming Feature Guidelines (OpenAPI 3.0 & Idempotency-Key)
+- **Scope:** Apply ONLY to HTTP-facing services (`order-service` and `customer-service`). Never add OpenAPI or HTTP idempotency concerns to `payment-service` or `restaurant-service` (Kafka-only).
+- **Hexagonal Boundaries:** Keep `*-domain-core` and `common-domain` 100% framework-free (no Spring, Jackson, Swagger/OpenAPI, or JPA annotations). Place OpenAPI contracts, DTOs, and `Idempotency-Key` handling strictly in REST/application adapter layers.
+- **OpenAPI 3.0 Contract-First:**
+  - Define versioned OpenAPI 3.0 specs covering both `POST` and `GET` endpoints for `order-service` and `customer-service`.
+  - Document error responses (`400`, `404`, `409`/`422` for idempotency conflicts) and declare the optional `Idempotency-Key` header on mutating `POST` endpoints.
+  - Keep generated API interfaces/DTOs decoupled from domain entities via explicit mappers.
+- **HTTP Idempotency (`Idempotency-Key`):**
+  - Activate only when the client sends the `Idempotency-Key` header on `POST`; if absent, preserve standard behavior.
+  - Persist key, SHA-256 hash of the canonical request payload, cached HTTP status/body, and expiration timestamp in PostgreSQL (no in-memory maps).
+  - **Same key + same payload hash:** replay cached status and body without re-executing domain logic or publishing duplicate outbox events.
+  - **Same key + different payload hash:** return `409 Conflict` (or `422 Unprocessable Entity`) without mutating state.
+  - **Concurrency:** Guard in-flight duplicate requests with a unique DB constraint / atomic insert (no pinning `synchronized` blocks on virtual threads).
+  - Add scheduled cleanup for expired keys.
+- **Workflow (ATDD/TDD):**
+  - Write failing Cucumber `.feature` scenarios (happy path, replay, mismatched payload conflict, missing header) *before* production code.
+  - Do NOT run full `mvn verify` (handled manually or by GitHub Actions CI); stick to targeted single-module unit tests and `HexagonalArchitectureTest` only when asked.
