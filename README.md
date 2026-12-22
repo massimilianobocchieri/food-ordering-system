@@ -10,6 +10,8 @@ A distributed, event-driven microservices architecture built with **Java 21** an
 >
 > - **Original baseline:** Core domain model, hexagonal structure, SAGA orchestration, Transactional Outbox, and Kafka/Debezium topology.
 > - **Extensions in this repository:** Java 21 / Spring Boot 3.5 upgrade, bundled Maven Wrapper (`./mvnw`), ArchUnit fitness functions, Testcontainers integration tests, Cucumber ATDD specifications, JaCoCo / SonarQube quality gates, OpenTelemetry LGTM observability, and C4 Architecture-as-Code diagrams.
+
+> **Architectural Trade-off Note:** This repository is intentionally designed as an **architectural reference sandbox** to demonstrate distributed systems patterns (Hexagonal/DDD, SAGA, Outbox/CDC, Observability, CI/CD) in a familiar domain. For a real-world greenfield MVP with modest traffic and a single team, a **modular monolith** (e.g., **Spring Modulith**) backed by a single PostgreSQL instance with **isolated schemas per module** would be the pragmatic default—preserving clear domain boundaries without paying the operational complexity of Kafka, Debezium, and distributed transactions upfront.
 ---
 
 ## Architecture & Core Patterns
